@@ -3039,10 +3039,11 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     }
     const today = dueSoon().filter(f => daysUntil(f.shownDate) === 0);
     if (today.length) return [`Hoje vence ${today[0].desc}.`, today.length > 1 ? `E mais ${today.length - 1}. O resto está em dia.` : 'O resto está em dia.'];
-    if (t.receita && t.sobra >= 0) return [`Sobram ${reais(t.sobra) || 'alguns reais'} em ${mes}.`, !t.pct ? 'Que tal planejar guardar uma parte?' : t.saldo >= 0 ? vc('E ainda cabe o que você planejou guardar. Bom trabalho.', 'E ainda cabe o que vocês planejaram guardar. Bom trabalho.') : `Pra guardar tudo que ${vc('você planejou', 'vocês planejaram')}, faltam ${reais(t.saldo) || 'alguns reais'}.`];
-    if (t.receita && fromSaved(t)) return [`${vc('Você usou', 'Vocês usaram')} ${reais(t.sobra) || 'um pouco'} do que já ${vc('tinha', 'tinham')} guardado.`,
-      t.aReceberMes ? `E ainda vão cair ${reais(t.aReceberMes)} este mês.` : `Ainda ${vc('tem', 'têm')} ${reais(bankTotal())} nos bancos.`];
-    if (t.receita && t.sobra < 0) return [`Faltam ${reais(t.sobra) || 'alguns reais'} pra fechar ${mes} no azul.`, 'Pequenos ajustes já fazem diferença.'];
+    const inc = t.receita + (t.aReceberMes || 0), later = t.aReceberMes > 0 || t.aPagar > 0;   // ainda falta cair ou sair algo no mês
+    if (inc && t.sobra >= 0) return [`${later ? 'Vão sobrar' : 'Sobram'} ${reais(t.sobra) || 'alguns reais'} em ${mes}.`, !t.pct ? 'Que tal planejar guardar uma parte?' : t.saldo >= 0 ? vc('E ainda cabe o que você planejou guardar. Bom trabalho.', 'E ainda cabe o que vocês planejaram guardar. Bom trabalho.') : `Pra guardar tudo que ${vc('você planejou', 'vocês planejaram')}, faltam ${reais(t.saldo) || 'alguns reais'}.`];
+    if (inc && fromSaved(t)) return [later ? `${vc('Você vai usar', 'Vocês vão usar')} ${reais(t.sobra) || 'um pouco'} do que já ${vc('tem', 'têm')} guardado.` : `${vc('Você usou', 'Vocês usaram')} ${reais(t.sobra) || 'um pouco'} do que já ${vc('tinha', 'tinham')} guardado.`,
+      `Ainda ${vc('tem', 'têm')} ${reais(bankTotal())} nos bancos.`];
+    if (inc && t.sobra < 0) return [`Faltam ${reais(t.sobra) || 'alguns reais'} pra fechar ${mes} no azul.`, 'Pequenos ajustes já fazem diferença.'];
     return ['Tudo em dia por aqui.', 'Lance o que entrar e sair pra acompanhar o mês.'];
   }
   let lastHeadline = '';
@@ -3279,34 +3280,36 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     }
     // Sobra do mês: caiu − saiu, com sinal (o que você quer guardar aparece numa linha embaixo, sem mudar a sobra). A barra mostra quanto do que entrou já saiu
     // (passou de 100%: o pedaço a mais fica em âmbar, atenção sem alarme)
-    const saved = fromSaved(t);
+    const pend = view.month >= curKey() ? t.aReceberMes : 0, inc = t.receita + pend;
+    const tc = { ...t, sobra: t.sobra + pend, saldo: t.saldo + pend - Math.round(pend * t.pct / 100) };   // o card conta o que ainda vai cair no mês
+    const saved = fromSaved(tc);
     $('#kSobraLabel').textContent = saved ? (pending ? 'Vai usar do guardado' : 'Usou do guardado') : pending ? 'Vai sobrar' : 'Sobra';
     { const n = monthName(view.month); $('#kMesT').textContent = (view.month > curKey() ? 'Previsão de ' : view.month === curKey() ? 'Seu mês · ' : '') + (view.month > curKey() ? n : n.charAt(0).toUpperCase() + n.slice(1)); }
-    $('#capiScene')?.classList.toggle('tight', t.sobra < 0 && !saved);   // mês no vermelho: a Capi fica preocupadinha
-    cnt($('#kSobra'), t.sobra, c => ui.hidden ? money(c) : saved ? money(Math.abs(c)) : (c < 0 ? '– ' : c > 0 ? '+ ' : '') + money(Math.abs(c)));
+    $('#capiScene')?.classList.toggle('tight', tc.sobra < 0 && !saved);   // mês no vermelho: a Capi fica preocupadinha
+    cnt($('#kSobra'), tc.sobra, c => ui.hidden ? money(c) : saved ? money(Math.abs(c)) : (c < 0 ? '– ' : c > 0 ? '+ ' : '') + money(Math.abs(c)));
     countZero = false;
-    $('#kSobra').classList.toggle('short', t.sobra < 0 && !saved);
-    $('#kSobra').classList.toggle('pos', t.sobra > 0);
-    { const used = t.despesas, top = Math.max(t.receita, used);
-      const cap = !t.receita && !used ? 'Lance o que entra e o que sai pra ver o balanço'
+    $('#kSobra').classList.toggle('short', tc.sobra < 0 && !saved);
+    $('#kSobra').classList.toggle('pos', tc.sobra > 0);
+    { const used = t.despesas, top = Math.max(inc, used);
+      const cap = pend ? '' : !t.receita && !used ? 'Lance o que entra e o que sai pra ver o balanço'
         : !t.receita ? (t.incomeKey !== view.month ? `Nada lançado em ${monthName(t.incomeKey)} ainda` : 'Ainda não entrou nada este mês')
         : t.incomeKey !== view.month && view.month <= curKey() ? (used > t.receita ? `Sai ${Math.round((used / t.receita - 1) * 100)}% a mais do que ${incFut ? 'cai' : 'caiu'} em ${monthName(t.incomeKey)}` : `${vc(incFut ? 'Você vai usar' : 'Você usou', incFut ? 'Vocês vão usar' : 'Vocês usaram')} ${Math.round(used / t.receita * 100)}% do que ${incFut ? 'cai' : 'caiu'} em ${monthName(t.incomeKey)}`)
         : view.month > curKey() ? (used > t.receita ? `Vai sair ${Math.round((used / t.receita - 1) * 100)}% a mais do que vai entrar` : `${vc('Você vai usar', 'Vocês vão usar')} ${Math.round(used / t.receita * 100)}% do que vai entrar`)
         : used > t.receita ? `Saiu ${Math.round((used / t.receita - 1) * 100)}% a mais do que entrou`
         : `${vc('Você usou', 'Vocês usaram')} ${Math.round(used / t.receita * 100)}% do que entrou`;
       // anel da sobra: quanto do que caiu já saiu (passou de 100%: anel cheio em âmbar)
-      const savedCap = `Ainda ${vc('tem', 'têm')} ${money(bankTotal())} nos bancos` + (t.aReceberMes && view.month >= curKey() ? ` · + ${money(t.aReceberMes)} pra cair` : '');
-      $('#kSobraCap').innerHTML = esc(saved ? (view.month < curKey() ? '' : savedCap) : !t.receita || used > t.receita ? cap : '')   // frase só quando falta lançar ou saiu mais do que entrou; no resto, o anel já mostra
-        + (t.pct && t.receita && !saved ? `<span class="sobra-g">${t.saldo >= 0 ? `Guardando <b class="num">${esc(money(t.investir))}</b>, ficam <b class="num">${esc(money(t.saldo))}</b> livres` : `Pra guardar <b class="num">${esc(money(t.investir))}</b> faltam <b class="num">${esc(money(-t.saldo))}</b>`}</span>` : '');
-      $('#kSobraBox').classList.toggle('neg', t.sobra < 0 && !saved);
+      const savedCap = `Ainda ${vc('tem', 'têm')} ${money(bankTotal())} nos bancos`;
+      $('#kSobraCap').innerHTML = esc(saved ? (view.month < curKey() ? '' : savedCap) : !inc || used > inc ? cap : '')   // frase só quando falta lançar ou saiu mais do que entrou; no resto, o anel já mostra
+        + (t.pct && inc && !saved ? `<span class="sobra-g">${tc.saldo >= 0 ? `Guardando <b class="num">${esc(money(t.investir + Math.round(pend * t.pct / 100)))}</b>, ficam <b class="num">${esc(money(tc.saldo))}</b> livres` : `Pra guardar <b class="num">${esc(money(t.investir + Math.round(pend * t.pct / 100)))}</b> faltam <b class="num">${esc(money(-tc.saldo))}</b>`}</span>` : '');
+      $('#kSobraBox').classList.toggle('neg', tc.sobra < 0 && !saved);
       $('#kSobraBox').classList.toggle('guard', saved);
-      $('#kRing').setAttribute('stroke-dasharray', `${(saved ? 0 : top ? Math.min(used / Math.max(t.receita, 1), 1) * 100 : 0).toFixed(1)} 100`);
+      $('#kRing').setAttribute('stroke-dasharray', `${(saved ? 0 : top ? Math.min(used / Math.max(inc, 1), 1) * 100 : 0).toFixed(1)} 100`);
       $('#kSobraBox .mes-ring').style.visibility = saved ? 'hidden' : '';
       $('#kSobraSub').innerHTML = (t.incomeKey !== view.month ? `<span class="mes-chip">${ico('dollar', 'width:13px;height:13px')}Dinheiro de ${monthName(t.incomeKey)}: <b class="num">${esc(money(t.receita))}</b></span> ` : '') + (() => { if (view.month !== curKey()) return '';
           // o que o próximo mês já tem previsto (contas fixas, assinaturas, parcelas e faturas que vencem nele)
           const nk = addMonths(view.month, 1), nx = totals(nk).despesas;
           return nx ? `<span class="mes-chip">${ico('cal', 'width:13px;height:13px')}${monthName(nk).charAt(0).toUpperCase() + monthName(nk).slice(1)} já tem <b class="num">${esc(money(nx))}</b> pra pagar</span>` : ''; })(); }
-    renderHeadline(t);
+    renderHeadline(tc);
 
     $('#eyeBtn').innerHTML = ico(ui.hidden ? 'eye-off' : 'eye');
     requestAnimationFrame(moveTabInd);
