@@ -2348,7 +2348,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
         </div>
         <div class="mes-row">
           <div class="mes-it receita" role="link" tabindex="0" aria-label="Ver entradas"><span class="mes-ic in" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span>
-            <div class="mes-tx"><button type="button" class="kpi-label" data-explain="entrou">Caiu na conta</button><div class="kpi-value num" id="kReceita"></div><div class="kpi-sub" id="kReceitaSub"></div></div></div>
+            <div class="mes-tx"><button type="button" class="kpi-label" data-explain="entrou">Caiu na conta</button><div class="kpi-value num" id="kReceita"></div><div class="mes-cap" id="kReceitaCap"></div><div class="kpi-sub" id="kReceitaSub"></div></div></div>
           <div class="mes-it despesas" role="link" tabindex="0" aria-label="Ver o que saiu da conta"><span class="mes-ic out" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span>
             <div class="mes-tx"><button type="button" class="kpi-label" data-explain="saiu">Saiu da conta</button><div class="kpi-value num" id="kDespesas"></div><div class="mes-cap" id="kSaiuCap"></div><div class="kpi-sub" id="kDespesasSub"></div></div></div>
           <div class="mes-it sobra" id="kSobraBox">
@@ -3250,6 +3250,8 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     const splitHtml = parts => { parts = parts.filter(p => p.v > 0); if (!parts.length) return '';
       return `<div class="kbar" aria-hidden="true">${parts.map(p => `<i style="flex:${p.v};background:${p.c}"></i>`).join('')}</div>
         <div class="kleg">${parts.map(p => `<span class="kl"><span class="kn">${p.mark || `<b style="background:${p.c}"></b>`}${esc(p.n)}</span><span class="kv num">${esc(money(p.v))}</span></span>`).join('')}</div>`; };
+    // embaixo do que já caiu: quanto ainda vai cair no mês (salário que cai depois, 13º…)
+    $('#kReceitaCap').textContent = t.aReceberMes ? `${view.month < curKey() ? 'Não caiu' : 'Vai cair'} ${money(t.aReceberMes)}` : '';
     const recNote = [t.aReceberMes ? `+ ${esc(money(t.aReceberMes))} a receber` : '', !t.receitaMes && !t.aReceberMes ? 'Nada lançado ainda' : ''].filter(Boolean).join(' · ');
     $('#kReceitaSub').innerHTML = (byWho.length > 1 ? splitHtml(byWho.map(([m, v]) => ({ n: m.name, v, c: memberColor(m.id), mark: avatar(m.id, true) }))) : '')
       + (recNote ? `<div class="knote">${recNote}</div>` : '');
