@@ -1850,7 +1850,7 @@ html:root[data-theme="dark"] .bar-mv i::after { background: linear-gradient(90de
 #table .row.just-in { animation: row-in 1.4s cubic-bezier(.2, .75, .25, 1) both; border-radius: 10px; }
 #table .row.just-edit { animation: row-edit 1.2s ease-out both; border-radius: 10px; }
 @keyframes row-edit { 0%, 20% { background-color: color-mix(in srgb, #ff9416 16%, transparent); } }
-.enter > .ov, .enter .evo, #mainGrid.enter > .card, #mainGrid.enter > div > .card { animation: slide-in .38s cubic-bezier(.2, .75, .25, 1) both; }
+.enter > .ov, .enter .evo, #mainGrid.enter > .card, #mainGrid.enter > div > .card { animation: slide-in .5s cubic-bezier(.2, .75, .25, 1) both; }
 @keyframes dn-roll { from { opacity: 0; transform: rotate(-360deg) scale(.82); } }
 @keyframes arc-draw { from { stroke-dasharray: 0 100; } }
 @keyframes ic-pop { 0% { opacity: 0; transform: scale(0); } 70% { opacity: 1; transform: scale(1.18); } 100% { transform: scale(1); } }
@@ -2166,6 +2166,47 @@ html:root[data-theme="dark"] .ov-more { border-color: var(--field-line) !importa
 }
 html:root .fab { background: #f28a2e !important; color: #241a11 !important; }
 @media (min-width: 981px) { html:root .kpi.mes .mes-it { padding: 16px 18px !important; } }
+/* ===== Visual novo nas abas, formulários e janelas ===== */
+html:root { --grad: linear-gradient(135deg, #17806a, #0e6b57); --grad-glow: rgba(14, 107, 87, .45); }
+html:root[data-theme="dark"] { --grad: linear-gradient(135deg, #1c8f76, #107460); --grad-glow: rgba(28, 143, 118, .4); --accent: #17806a; }
+/* abas: a rosca e a lista deixam de ser caixas; ficam direto na página, como no Início */
+html:root #mainGrid .card { background: none !important; box-shadow: none !important; border-radius: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
+html:root #mainGrid .card::before, html:root #mainGrid .card::after { display: none !important; }
+html:root #mainGrid .card-head h2 { font-size: 1.22rem !important; font-weight: 700 !important; letter-spacing: -.02em; }
+html:root #mainGrid .row { padding-left: 0 !important; padding-right: 0 !important; }
+html:root #mainGrid .row.head { border-bottom: 1px solid var(--line); }
+html:root #mainGrid .total { padding-left: 0; padding-right: 0; border-top: 1px solid var(--line); margin-top: 4px; }
+html:root #mainGrid .yield { padding-left: 0; padding-right: 0; }
+html:root #mainGrid .empty { background: none; }
+@media (min-width: 981px) { html:root #mainGrid { gap: 18px 48px !important; } }
+@media (max-width: 640px) { html:root #mainGrid .card-head h2 { font-size: 1.05rem !important; white-space: nowrap; } html:root #mainGrid .card-head .btn-soft { padding-left: 11px; padding-right: 11px; } }
+@media (max-width: 640px) { html:root:not([data-tab="geral"]) .app { row-gap: 8px; } html:root #mainGrid { gap: 22px !important; } }
+/* botões de ação das listas: pílulas leves */
+html:root .btn-soft { border-radius: 999px !important; background: transparent !important; box-shadow: inset 0 0 0 1px var(--field-line) !important; }
+html:root .btn-soft:hover { background: var(--field) !important; }
+html:root .btn-soft.on { box-shadow: inset 0 0 0 1.5px var(--accent) !important; }
+/* seletor de partes (Contas · Gastos · Assinaturas · Cartões) e abas do computador */
+html:root .seg-tabs { border-radius: 999px !important; padding: 4px !important; }
+html:root .seg-tabs button { border-radius: 999px !important; }
+html:root:not([data-theme="dark"]) .seg-tabs button.on { background: #241a11 !important; color: #faf5ec !important; box-shadow: none !important; }
+html:root[data-theme="dark"] .seg-tabs button.on { background: #f2f4f1 !important; color: #0a0e0d !important; box-shadow: none !important; }
+html:root .tab-ind { border-radius: 999px !important; }
+html:root .tabs button { border-radius: 999px !important; }
+/* janelas e formulários */
+html:root .modal { border-radius: 28px !important; }
+@media (max-width: 640px) { html:root .modal { border-radius: 28px 28px 0 0 !important; } }
+html:root:not([data-theme="dark"]) .modal { background: #fffdf8 !important; }
+html:root[data-theme="dark"] .modal { background: #111715 !important; box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 30px 80px -20px rgba(0, 0, 0, .8) !important; }
+html:root .modal .modal-head h3 { font-size: 1.3rem; font-weight: 700; letter-spacing: -.02em; }
+html:root .modal .input, html:root .modal .select { border-radius: 14px; }
+html:root .btn { border-radius: 999px !important; }
+html:root .btn.save { background: var(--grad) !important; box-shadow: none !important; }
+html:root:not([data-theme="dark"]) .btn.cancel { background: #f3ebdb !important; color: #57483a !important; }
+html:root .cat-chip, html:root .check { border-radius: 16px !important; }
+html:root .toast { border-radius: 999px !important; }
+/* cartõezinhos de aviso dentro das abas (assinaturas encontradas, resumo das metas) */
+html:root #mainGrid .detect, html:root #mainGrid .goal-sum { border-radius: 20px; }
+
 /* texto do bloco do dinheiro sempre por cima da Capi; ela não pega toque */
 .kpi.contas .kpi-value, .kpi.contas #kSaldoSub { position: relative; z-index: 1; }
 .kpi.contas #accountsBtn { z-index: 2; }
@@ -2307,7 +2348,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
         </div>
         <div class="mes-row">
           <div class="mes-it receita" role="link" tabindex="0" aria-label="Ver entradas"><span class="mes-ic in" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span>
-            <div class="mes-tx"><button type="button" class="kpi-label" data-explain="entrou">Caiu na conta</button><div class="kpi-value num" id="kReceita"></div><div class="kpi-sub" id="kReceitaSub"></div></div></div>
+            <div class="mes-tx"><button type="button" class="kpi-label" data-explain="entrou">Caiu na conta</button><div class="kpi-value num" id="kReceita"></div><div class="mes-cap" id="kReceitaCap"></div><div class="kpi-sub" id="kReceitaSub"></div></div></div>
           <div class="mes-it despesas" role="link" tabindex="0" aria-label="Ver o que saiu da conta"><span class="mes-ic out" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span>
             <div class="mes-tx"><button type="button" class="kpi-label" data-explain="saiu">Saiu da conta</button><div class="kpi-value num" id="kDespesas"></div><div class="mes-cap" id="kSaiuCap"></div><div class="kpi-sub" id="kDespesasSub"></div></div></div>
           <div class="mes-it sobra" id="kSobraBox">
@@ -2612,6 +2653,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
   if (!['light', 'dark'].includes(ui.theme)) ui.theme = null;
   if (![6, 12].includes(ui.evoRange)) delete ui.evoRange;
   if (typeof ui.name !== 'string') delete ui.name;
+  if (!Array.isArray(ui.bellSeen)) delete ui.bellSeen;   // avisos do sininho já vistos
   if (!['aurora', 'vivas', 'salvia', 'nevoa', 'terracota', 'pastel'].includes(ui.palette)) ui.palette = 'nevoa';   // Grafite saiu: quem usava vai pra Névoa
   if (!ui.pal2) { ui.palette = 'nevoa'; ui.pal2 = 1; }   // Névoa virou o padrão (vale uma vez; depois fica a escolha da pessoa)
   if (!ui.pal3) { if (ui.palette === 'nevoa') ui.palette = 'aurora'; ui.pal3 = 1; }   // Aurora (as cores da apresentação) virou o padrão, também uma vez só
@@ -2768,13 +2810,14 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
   const familyNames = () => { const n = members().map(m => m.name); return n.length > 3 ? 'família' : n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1] : n[0] || ''; };
 
   // Valor de um item recorrente num mês: o que você confirmou naquele mês; se o valor varia e ainda não foi
-  // confirmado, a média dos últimos 3 meses confirmados (ou o valor de sempre, se ainda não tem nenhum)
+  // confirmado, o mesmo valor do último mês confirmado (ou o valor de sempre, se ainda não tem nenhum). Sem média:
+  // o app repete o último e você confirma ou troca quando a conta chega.
   function monthAmount(item, key) {
     const a = item.amounts || {};
     if (a[key] != null) return { amount: a[key], est: false };
     if (!item.varia || (item.variaSince && key < item.variaSince)) return { amount: item.amount, est: false };   // antes de ligar "varia", fica como era
-    const prev = Object.keys(a).filter(k => k < key).sort().slice(-3).map(k => a[k]);
-    return { amount: prev.length ? Math.round(prev.reduce((t, v) => t + v, 0) / prev.length) : item.amount, est: true };
+    const last = Object.keys(a).filter(k => k < key).sort().pop();
+    return { amount: last ? a[last] : item.amount, est: true };
   }
   function receitasOf(key) { return cached('r' + key, () => receitasOfRaw(key)); }
   function receitasOfRaw(key) {
@@ -2998,10 +3041,11 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     }
     const today = dueSoon().filter(f => daysUntil(f.shownDate) === 0);
     if (today.length) return [`Hoje vence ${today[0].desc}.`, today.length > 1 ? `E mais ${today.length - 1}. O resto está em dia.` : 'O resto está em dia.'];
-    if (t.receita && t.sobra >= 0) return [`Sobram ${reais(t.sobra) || 'alguns reais'} em ${mes}.`, !t.pct ? 'Que tal planejar guardar uma parte?' : t.saldo >= 0 ? vc('E ainda cabe o que você planejou guardar. Bom trabalho.', 'E ainda cabe o que vocês planejaram guardar. Bom trabalho.') : `Pra guardar tudo que ${vc('você planejou', 'vocês planejaram')}, faltam ${reais(t.saldo) || 'alguns reais'}.`];
-    if (t.receita && fromSaved(t)) return [`${vc('Você usou', 'Vocês usaram')} ${reais(t.sobra) || 'um pouco'} do que já ${vc('tinha', 'tinham')} guardado.`,
-      t.aReceberMes ? `E ainda vão cair ${reais(t.aReceberMes)} este mês.` : `Ainda ${vc('tem', 'têm')} ${reais(bankTotal())} nos bancos.`];
-    if (t.receita && t.sobra < 0) return [`Faltam ${reais(t.sobra) || 'alguns reais'} pra fechar ${mes} no azul.`, 'Pequenos ajustes já fazem diferença.'];
+    const inc = t.receita + (t.aReceberMes || 0), later = t.aReceberMes > 0 || t.aPagar > 0;   // ainda falta cair ou sair algo no mês
+    if (inc && t.sobra >= 0) return [`${later ? 'Vão sobrar' : 'Sobram'} ${reais(t.sobra) || 'alguns reais'} em ${mes}.`, !t.pct ? 'Que tal planejar guardar uma parte?' : t.saldo >= 0 ? vc('E ainda cabe o que você planejou guardar. Bom trabalho.', 'E ainda cabe o que vocês planejaram guardar. Bom trabalho.') : `Pra guardar tudo que ${vc('você planejou', 'vocês planejaram')}, faltam ${reais(t.saldo) || 'alguns reais'}.`];
+    if (inc && fromSaved(t)) return [later ? `${vc('Você vai usar', 'Vocês vão usar')} ${reais(t.sobra) || 'um pouco'} do que já ${vc('tem', 'têm')} guardado.` : `${vc('Você usou', 'Vocês usaram')} ${reais(t.sobra) || 'um pouco'} do que já ${vc('tinha', 'tinham')} guardado.`,
+      `Ainda ${vc('tem', 'têm')} ${reais(bankTotal())} nos bancos.`];
+    if (inc && t.sobra < 0) return [`Faltam ${reais(t.sobra) || 'alguns reais'} pra fechar ${mes} no azul.`, 'Pequenos ajustes já fazem diferença.'];
     return ['Tudo em dia por aqui.', 'Lance o que entrar e sair pra acompanhar o mês.'];
   }
   let lastHeadline = '';
@@ -3153,7 +3197,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     el.classList.remove('enter'); void el.offsetWidth;
     el.style.setProperty('--dx', dir * 18 + 'px'); el.style.setProperty('--dy', intro ? '14px' : '0px');
     const items = [...el.querySelectorAll(ui.tab === 'geral' ? ':scope > .ov, .evo' : ':scope > .card, :scope > div > .card')];
-    items.forEach((it, i) => { it.style.animationDelay = (intro ? 520 : 0) + Math.min(i, 5) * (intro ? 70 : 40) + 'ms'; });
+    items.forEach((it, i) => { it.style.animationDelay = (intro ? 420 : 0) + Math.min(i, 5) * (intro ? 70 : 40) + 'ms'; });
     el.classList.add('enter');
     clearTimeout(animateEnter.t);
     animateEnter.t = setTimeout(() => { el.classList.remove('enter'); items.forEach(it => { it.style.animationDelay = ''; }); }, intro ? 1400 : 700);
@@ -3203,17 +3247,21 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     // mês que ainda não chegou (planejando): tudo no futuro — "vai cair", "vai sair", "previsão"
     const fut = view.month > curKey(), incFut = t.incomeKey > curKey();
     $('[data-explain="entrou"]').textContent = fut ? 'Vai cair na conta' : 'Caiu na conta';
-    $('[data-explain="saiu"]').textContent = fut ? 'Vai sair da conta' : 'Saiu da conta';
+    // no futuro enquanto ainda falta sair alguma coisa (ou falta cair, no caso da sobra); no passado quando já aconteceu tudo
+    const outLeft = view.month >= curKey() && t.aPagar > 0, pending = fut || outLeft || (view.month >= curKey() && t.aReceberMes > 0);
+    $('[data-explain="saiu"]').textContent = fut || outLeft ? 'Vai sair da conta' : 'Saiu da conta';
     const byWho = multi() ? members().map(m => [m, receitasOf(view.month).filter(r => !r.pending && whoOf(r) === m.id).reduce((x, r) => x + r.amount, 0)]).filter(([, v]) => v) : [];
     // Divisão do valor: uma barrinha com a proporção de cada parte e, embaixo, uma linha por parte (nome à esquerda, valor à direita)
     const splitHtml = parts => { parts = parts.filter(p => p.v > 0); if (!parts.length) return '';
       return `<div class="kbar" aria-hidden="true">${parts.map(p => `<i style="flex:${p.v};background:${p.c}"></i>`).join('')}</div>
         <div class="kleg">${parts.map(p => `<span class="kl"><span class="kn">${p.mark || `<b style="background:${p.c}"></b>`}${esc(p.n)}</span><span class="kv num">${esc(money(p.v))}</span></span>`).join('')}</div>`; };
+    // embaixo do que já caiu: quanto ainda vai cair no mês (salário que cai depois, 13º…)
+    $('#kReceitaCap').textContent = t.aReceberMes ? `${view.month < curKey() ? 'Não caiu' : 'Vai cair'} ${money(t.aReceberMes)}` : '';
     const recNote = [t.aReceberMes ? `+ ${esc(money(t.aReceberMes))} a receber` : '', !t.receitaMes && !t.aReceberMes ? 'Nada lançado ainda' : ''].filter(Boolean).join(' · ');
     $('#kReceitaSub').innerHTML = (byWho.length > 1 ? splitHtml(byWho.map(([m, v]) => ({ n: m.name, v, c: memberColor(m.id), mark: avatar(m.id, true) }))) : '')
       + (recNote ? `<div class="knote">${recNote}</div>` : '');
     cnt($('#kDespesas'), t.despesas);
-    $('#kSaiuCap').textContent = !t.despesas ? '' : !t.aPagar ? 'Tudo pago' : `Falta pagar ${money(t.aPagar)}`;
+    $('#kSaiuCap').textContent = !t.despesas ? '' : !t.aPagar ? 'Tudo pago' : t.jaPago > 0 ? `Já saiu ${money(t.jaPago)}` : 'Nada saiu ainda';
     $('#kDespesasSub').innerHTML = splitHtml([{ n: 'Contas', v: t.fixas, c: '#8fa6c4' }, { n: 'Gastos', v: t.variaveis, c: '#d2ae86' },
       { n: 'Assinaturas', v: t.assinaturas, c: '#b29bcf' }, { n: 'Cartões', v: t.faturas, c: '#93b8a6' }]) || (t.despesas ? '' : '<div class="knote">Nada lançado ainda</div>');
     const signed = c => (c < 0 && !ui.hidden ? '–' : '') + money(Math.abs(c));
@@ -3234,34 +3282,36 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     }
     // Sobra do mês: caiu − saiu, com sinal (o que você quer guardar aparece numa linha embaixo, sem mudar a sobra). A barra mostra quanto do que entrou já saiu
     // (passou de 100%: o pedaço a mais fica em âmbar, atenção sem alarme)
-    const saved = fromSaved(t);
-    $('#kSobraLabel').textContent = saved ? (view.month > curKey() ? 'Vai usar do guardado' : 'Usou do guardado') : view.month > curKey() ? 'Vai sobrar' : 'Sobra';
+    const pend = view.month >= curKey() ? t.aReceberMes : 0, inc = t.receita + pend;
+    const tc = { ...t, sobra: t.sobra + pend, saldo: t.saldo + pend - Math.round(pend * t.pct / 100) };   // o card conta o que ainda vai cair no mês
+    const saved = fromSaved(tc);
+    $('#kSobraLabel').textContent = saved ? (pending ? 'Vai usar do guardado' : 'Usou do guardado') : pending ? 'Vai sobrar' : 'Sobra';
     { const n = monthName(view.month); $('#kMesT').textContent = (view.month > curKey() ? 'Previsão de ' : view.month === curKey() ? 'Seu mês · ' : '') + (view.month > curKey() ? n : n.charAt(0).toUpperCase() + n.slice(1)); }
-    $('#capiScene')?.classList.toggle('tight', t.sobra < 0 && !saved);   // mês no vermelho: a Capi fica preocupadinha
-    cnt($('#kSobra'), t.sobra, c => ui.hidden ? money(c) : saved ? money(Math.abs(c)) : (c < 0 ? '– ' : c > 0 ? '+ ' : '') + money(Math.abs(c)));
+    $('#capiScene')?.classList.toggle('tight', tc.sobra < 0 && !saved);   // mês no vermelho: a Capi fica preocupadinha
+    cnt($('#kSobra'), tc.sobra, c => ui.hidden ? money(c) : saved ? money(Math.abs(c)) : (c < 0 ? '– ' : c > 0 ? '+ ' : '') + money(Math.abs(c)));
     countZero = false;
-    $('#kSobra').classList.toggle('short', t.sobra < 0 && !saved);
-    $('#kSobra').classList.toggle('pos', t.sobra > 0);
-    { const used = t.despesas, top = Math.max(t.receita, used);
-      const cap = !t.receita && !used ? 'Lance o que entra e o que sai pra ver o balanço'
+    $('#kSobra').classList.toggle('short', tc.sobra < 0 && !saved);
+    $('#kSobra').classList.toggle('pos', tc.sobra > 0);
+    { const used = t.despesas, top = Math.max(inc, used);
+      const cap = pend ? '' : !t.receita && !used ? 'Lance o que entra e o que sai pra ver o balanço'
         : !t.receita ? (t.incomeKey !== view.month ? `Nada lançado em ${monthName(t.incomeKey)} ainda` : 'Ainda não entrou nada este mês')
         : t.incomeKey !== view.month && view.month <= curKey() ? (used > t.receita ? `Sai ${Math.round((used / t.receita - 1) * 100)}% a mais do que ${incFut ? 'cai' : 'caiu'} em ${monthName(t.incomeKey)}` : `${vc(incFut ? 'Você vai usar' : 'Você usou', incFut ? 'Vocês vão usar' : 'Vocês usaram')} ${Math.round(used / t.receita * 100)}% do que ${incFut ? 'cai' : 'caiu'} em ${monthName(t.incomeKey)}`)
         : view.month > curKey() ? (used > t.receita ? `Vai sair ${Math.round((used / t.receita - 1) * 100)}% a mais do que vai entrar` : `${vc('Você vai usar', 'Vocês vão usar')} ${Math.round(used / t.receita * 100)}% do que vai entrar`)
         : used > t.receita ? `Saiu ${Math.round((used / t.receita - 1) * 100)}% a mais do que entrou`
         : `${vc('Você usou', 'Vocês usaram')} ${Math.round(used / t.receita * 100)}% do que entrou`;
       // anel da sobra: quanto do que caiu já saiu (passou de 100%: anel cheio em âmbar)
-      const savedCap = `Ainda ${vc('tem', 'têm')} ${money(bankTotal())} nos bancos` + (t.aReceberMes && view.month >= curKey() ? ` · + ${money(t.aReceberMes)} pra cair` : '');
-      $('#kSobraCap').innerHTML = esc(saved ? (view.month < curKey() ? '' : savedCap) : !t.receita || used > t.receita ? cap : '')   // frase só quando falta lançar ou saiu mais do que entrou; no resto, o anel já mostra
-        + (t.pct && t.receita && !saved ? `<span class="sobra-g">${t.saldo >= 0 ? `Guardando <b class="num">${esc(money(t.investir))}</b>, ficam <b class="num">${esc(money(t.saldo))}</b> livres` : `Pra guardar <b class="num">${esc(money(t.investir))}</b> faltam <b class="num">${esc(money(-t.saldo))}</b>`}</span>` : '');
-      $('#kSobraBox').classList.toggle('neg', t.sobra < 0 && !saved);
+      const savedCap = `Ainda ${vc('tem', 'têm')} ${money(bankTotal())} nos bancos`;
+      $('#kSobraCap').innerHTML = esc(saved ? (view.month < curKey() ? '' : savedCap) : !inc || used > inc ? cap : '')   // frase só quando falta lançar ou saiu mais do que entrou; no resto, o anel já mostra
+        + (t.pct && inc && !saved ? `<span class="sobra-g">${tc.saldo >= 0 ? `Guardando <b class="num">${esc(money(t.investir + Math.round(pend * t.pct / 100)))}</b>, ficam <b class="num">${esc(money(tc.saldo))}</b> livres` : `Pra guardar <b class="num">${esc(money(t.investir + Math.round(pend * t.pct / 100)))}</b> faltam <b class="num">${esc(money(-tc.saldo))}</b>`}</span>` : '');
+      $('#kSobraBox').classList.toggle('neg', tc.sobra < 0 && !saved);
       $('#kSobraBox').classList.toggle('guard', saved);
-      $('#kRing').setAttribute('stroke-dasharray', `${(saved ? 0 : top ? Math.min(used / Math.max(t.receita, 1), 1) * 100 : 0).toFixed(1)} 100`);
+      $('#kRing').setAttribute('stroke-dasharray', `${(saved ? 0 : top ? Math.min(used / Math.max(inc, 1), 1) * 100 : 0).toFixed(1)} 100`);
       $('#kSobraBox .mes-ring').style.visibility = saved ? 'hidden' : '';
       $('#kSobraSub').innerHTML = (t.incomeKey !== view.month ? `<span class="mes-chip">${ico('dollar', 'width:13px;height:13px')}Dinheiro de ${monthName(t.incomeKey)}: <b class="num">${esc(money(t.receita))}</b></span> ` : '') + (() => { if (view.month !== curKey()) return '';
           // o que o próximo mês já tem previsto (contas fixas, assinaturas, parcelas e faturas que vencem nele)
           const nk = addMonths(view.month, 1), nx = totals(nk).despesas;
           return nx ? `<span class="mes-chip">${ico('cal', 'width:13px;height:13px')}${monthName(nk).charAt(0).toUpperCase() + monthName(nk).slice(1)} já tem <b class="num">${esc(money(nx))}</b> pra pagar</span>` : ''; })(); }
-    renderHeadline(t);
+    renderHeadline(tc);
 
     $('#eyeBtn').innerHTML = ico(ui.hidden ? 'eye-off' : 'eye');
     requestAnimationFrame(moveTabInd);
@@ -3386,7 +3436,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
         <span class="date num">${isFixa ? (r.dueNext ? `${ddmm(r.shownDate)}<small style="display:block;font-size:.66rem">mês seguinte</small>` : 'Dia ' + (r.shownDate ? r.shownDate.slice(8, 10) : pad(r.day))) : r.buyDate ? `<span title="Comprado em ${ddmm(r.buyDate)}/${r.buyDate.slice(0, 4)} · a parcela ${r.installment.i}/${r.installment.n} cai em ${ddmm(r.shownDate)}">${ddmm(r.buyDate)}</span>` : ddmm(r.shownDate)}${all || (r.buyDate && r.buyDate.slice(0, 4) !== view.month.slice(0, 4)) ? `<small style="display:block;font-size:.66rem">${(r.buyDate || r.shownDate).slice(0, 4)}</small>` : ''}</span>
         <div class="name has-ic">${txIcon(r, ui.tab)}<div class="nm"><span title="${esc(r.desc || '')}">${whoBadge(r)}${esc(r.desc || cat(r.category)?.name || '—')}${extra ? ` <span class="ex">${extra}</span>` : ''}</span>${via ? `<div class="sub-via">${via}</div>` : ''}<div class="tag-m">${label}${extraM ? `<span class="ex-m">${extraM}</span>` : ''}</div></div></div>
         <span class="cat">${label}</span>
-        ${ui.tab === 'receita' ? `<span class="val num ${cls}${r.est ? ' est' : ''}">${ui.hidden ? '' : r.est ? '≈ ' : sign}${money(Math.abs(r.amount))}${r.est ? '<small>estimado</small>' : ''}</span>` : valHtml(r, view.month, (ui.hidden ? '' : r.est ? '≈ ' : sign) + money(Math.abs(r.amount)))}
+        ${ui.tab === 'receita' ? `<span class="val num ${cls}${r.est ? ' est' : ''}">${ui.hidden ? '' : sign}${money(Math.abs(r.amount))}${r.est ? '<small>a confirmar</small>' : ''}</span>` : valHtml(r, view.month, (ui.hidden ? '' : sign) + money(Math.abs(r.amount)))}
         <button class="edit" data-edit="${r.id}" aria-label="Editar">${ico('pencil', 'width:14px;height:14px')}</button>
       </div>`;
     }).join('');
@@ -5211,6 +5261,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     return [curKey(), addMonths(curKey(), 1)].flatMap(assinaturasOf).map(a => ({ ...a, diff: daysUntil(a.shownDate) }))
       .filter(a => a.diff >= 0 && a.diff <= 3).sort((a, b) => a.diff - b.diff);
   }
+  let bellKeys = [];
   function renderBell() {
     const list = dueSoon();
     const renew = renewSoon();
@@ -5234,7 +5285,14 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     const needBackup = !sync && hasData && backupDays > 30;
     // sincronização ligada mas falhando (token vencido, senha trocada…): avisa, senão os aparelhos param de conversar sem ninguém ver
     const syncErr = sync && syncState.error ? syncState.error : '';
-    $('#bellDot').hidden = !list.length && !renew.length && !faturasDue.length && !limAlert.length && !found.length && !prices.length && !needBackup && !syncErr;
+    // pontinho vermelho: só pra aviso que você ainda não viu. Abrir o sininho marca tudo como visto;
+    // volta se aparecer um aviso novo (ou se um aviso mudar, ex.: a conta passou a vencer hoje ou atrasou)
+    const day = iso => { const d = daysUntil(iso); return d < 0 ? 'late' : d === 0 ? 'today' : 'soon'; };
+    bellKeys = [...list.map(f => `f:${f.id}:${f.key}:${day(f.shownDate)}`), ...renew.map(a => `a:${a.id}:${a.shownDate}`),
+      ...faturasDue.map(c => `c:${c.id}:${c.fk}:${c.diff < 0 ? 'late' : c.diff === 0 ? 'today' : 'soon'}`), ...limAlert.map(l => `l:${l.name}:${l.state}`),
+      ...found.map(d => `s:${d.name}`), ...prices.map(x => `p:${x.sub?.id}:${x.amount ?? x.to ?? ''}`), ...(needBackup ? ['b'] : []), ...(syncErr ? ['y:' + syncErr] : [])];
+    const seen = new Set(ui.bellSeen || []);
+    $('#bellDot').hidden = !bellKeys.some(k => !seen.has(k));
     const whenTxt = diff => diff < 0 ? `Venceu há ${-diff} dia${diff === -1 ? '' : 's'}` : diff === 0 ? 'Vence hoje' : `Vence em ${diff} dia${diff === 1 ? '' : 's'}`;
     const faturasHtml = faturasDue.length ? `<h4 style="margin-top:12px">Faturas do cartão</h4>` + faturasDue.map(c =>
       `<div class="note" data-bellopen="${c.id}" data-key="${c.fk}" style="cursor:pointer" title="Abrir fatura">${logoHtml({ brand: c.bank, name: c.name, color: c.color }, 'sm')}<div><strong>${esc(c.name)} · ${monthName(c.fk)}</strong><small style="color:${c.diff < 0 ? 'var(--over)' : ''}">${whenTxt(c.diff)} · ${money(c.fatura.amount)}</small></div><button class="mini" data-bellfat="${c.id}" data-key="${c.fk}">Paguei</button></div>`).join('') : '';
@@ -5737,7 +5795,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     return a ? `<span class="via" title="Conta ${esc(a.name)}">${logoHtml(a)}<span class="vt">${esc(a.name)}</span></span>` : '';
   }
   function valHtml(item, key, text) {
-    if (!inFatura(item)) return item.est ? `<span class="val num est" title="Média dos últimos meses. Confirme quando a conta chegar.">${text}<small>estimado</small></span>` : `<span class="val num">${text}</span>`;
+    if (!inFatura(item)) return item.est ? `<span class="val num est" title="Mesmo valor do mês passado. Confirme ou troque quando a conta chegar.">${text}<small>a confirmar</small></span>` : `<span class="val num">${text}</span>`;
     const c = payCardOf(item), fk = itemFatKey(c, item, item.shownDate || dateIn(key, item.day || 1));
     return `<span class="val num absorbed" title="No cartão ${esc(c.name)}: entra na fatura de ${monthName(fk)}">${text}<small>fatura de ${shortMonth(fk)}</small></span>`;
   }
@@ -6461,10 +6519,10 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
   function openConfirmAmount(listName, id, key, receive = false) {
     const item = state[listName].find(x => x.id === id); if (!item) return;
     const isFixa = listName === 'fixas', cur = monthAmount(item, key);
-    const prev = Object.keys(item.amounts || {}).filter(k => k < key).sort().slice(-3);
+    const last = Object.keys(item.amounts || {}).filter(k => k < key).sort().pop();
     openModal(`<form id="f" novalidate>${modalHead(`${esc(item.desc || (isFixa ? 'Conta' : 'Entrada'))}: ${isFixa ? 'quanto veio?' : 'quanto caiu?'}`, `Valor de ${monthName(key)}. Os outros meses não mudam.`)}
       ${moneyField('fAmount', cur.amount, isFixa ? 'Valor da conta deste mês' : 'Valor que caiu este mês')}
-      <p class="help">${cur.est ? (prev.length ? `Preenchido com ${prev.length === 1 ? 'o valor do último mês' : `a média dos últimos ${prev.length} meses`}: ${prev.map(k => `${shortMonth(k)} ${brl.format(item.amounts[k] / 100)}`).join(' · ')}.` : 'Preenchido com o valor de costume.') : 'Valor que você já tinha confirmado.'}</p>
+      <p class="help">${cur.est ? (last ? `Igual a ${monthName(last)}. Se veio diferente, troque o valor.` : 'Valor de costume. Se veio diferente, troque o valor.') : 'Valor que você já tinha confirmado.'}</p>
       <div class="err" id="fErr"></div>
       <div class="actions"><span class="grow"></span><button type="button" class="btn cancel" data-close>Cancelar</button>
         <button type="submit" class="btn save">${isFixa ? 'Salvar e marcar paga' : receive ? 'Salvar e marcar recebido' : 'Salvar'}</button></div></form>`, m => {
@@ -6497,7 +6555,9 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     document.querySelectorAll('.pop').forEach(p => { p.hidden = true; });
     pop.hidden = !willShow;
   }
-  $('#bellBtn').addEventListener('click', e => { e.stopPropagation(); togglePop($('#bellPop')); });
+  $('#bellBtn').addEventListener('click', e => { e.stopPropagation(); togglePop($('#bellPop'));
+    // abriu o sininho: o que está nele agora conta como visto e o pontinho some
+    if (!$('#bellPop').hidden) { ui.bellSeen = bellKeys.slice(0, 200); saveUi(); $('#bellDot').hidden = true; } });
   $('#filterBtn').addEventListener('click', e => { e.stopPropagation(); togglePop($('#filterPop')); if (!$('#filterPop').hidden) $('#fSearch').focus(); });
   document.addEventListener('click', e => { if (!e.target.closest('.pop')) document.querySelectorAll('.pop').forEach(p => { p.hidden = true; }); });
   $('#bellPop').addEventListener('click', e => {
@@ -7787,7 +7847,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     const go = () => {
       if (done) return; done = true; sp.classList.add('gone');
       applyTheme(root.dataset.theme);   // barra do topo do celular volta à cor do app só agora
-      setTimeout(then, 140); setTimeout(() => sp.remove(), 1100);
+      then(); setTimeout(() => sp.remove(), 1100);   // a entrada do app começa junto com a saída da abertura (antes esperava 140ms e o Início piscava: aparecia, sumia e entrava)
     };
     sp.addEventListener('click', go); setTimeout(go, 1950);   // dá tempo da Capi subir, a laranja cair e ela mexer as orelhas
   }
