@@ -2653,6 +2653,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
   if (!['light', 'dark'].includes(ui.theme)) ui.theme = null;
   if (![6, 12].includes(ui.evoRange)) delete ui.evoRange;
   if (typeof ui.name !== 'string') delete ui.name;
+  if (!Array.isArray(ui.bellSeen)) delete ui.bellSeen;   // avisos do sininho já vistos
   if (!['aurora', 'vivas', 'salvia', 'nevoa', 'terracota', 'pastel'].includes(ui.palette)) ui.palette = 'nevoa';   // Grafite saiu: quem usava vai pra Névoa
   if (!ui.pal2) { ui.palette = 'nevoa'; ui.pal2 = 1; }   // Névoa virou o padrão (vale uma vez; depois fica a escolha da pessoa)
   if (!ui.pal3) { if (ui.palette === 'nevoa') ui.palette = 'aurora'; ui.pal3 = 1; }   // Aurora (as cores da apresentação) virou o padrão, também uma vez só
@@ -2809,13 +2810,14 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
   const familyNames = () => { const n = members().map(m => m.name); return n.length > 3 ? 'família' : n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1] : n[0] || ''; };
 
   // Valor de um item recorrente num mês: o que você confirmou naquele mês; se o valor varia e ainda não foi
-  // confirmado, a média dos últimos 3 meses confirmados (ou o valor de sempre, se ainda não tem nenhum)
+  // confirmado, o mesmo valor do último mês confirmado (ou o valor de sempre, se ainda não tem nenhum). Sem média:
+  // o app repete o último e você confirma ou troca quando a conta chega.
   function monthAmount(item, key) {
     const a = item.amounts || {};
     if (a[key] != null) return { amount: a[key], est: false };
     if (!item.varia || (item.variaSince && key < item.variaSince)) return { amount: item.amount, est: false };   // antes de ligar "varia", fica como era
-    const prev = Object.keys(a).filter(k => k < key).sort().slice(-3).map(k => a[k]);
-    return { amount: prev.length ? Math.round(prev.reduce((t, v) => t + v, 0) / prev.length) : item.amount, est: true };
+    const last = Object.keys(a).filter(k => k < key).sort().pop();
+    return { amount: last ? a[last] : item.amount, est: true };
   }
   function receitasOf(key) { return cached('r' + key, () => receitasOfRaw(key)); }
   function receitasOfRaw(key) {
@@ -3434,7 +3436,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
         <span class="date num">${isFixa ? (r.dueNext ? `${ddmm(r.shownDate)}<small style="display:block;font-size:.66rem">mês seguinte</small>` : 'Dia ' + (r.shownDate ? r.shownDate.slice(8, 10) : pad(r.day))) : r.buyDate ? `<span title="Comprado em ${ddmm(r.buyDate)}/${r.buyDate.slice(0, 4)} · a parcela ${r.installment.i}/${r.installment.n} cai em ${ddmm(r.shownDate)}">${ddmm(r.buyDate)}</span>` : ddmm(r.shownDate)}${all || (r.buyDate && r.buyDate.slice(0, 4) !== view.month.slice(0, 4)) ? `<small style="display:block;font-size:.66rem">${(r.buyDate || r.shownDate).slice(0, 4)}</small>` : ''}</span>
         <div class="name has-ic">${txIcon(r, ui.tab)}<div class="nm"><span title="${esc(r.desc || '')}">${whoBadge(r)}${esc(r.desc || cat(r.category)?.name || '—')}${extra ? ` <span class="ex">${extra}</span>` : ''}</span>${via ? `<div class="sub-via">${via}</div>` : ''}<div class="tag-m">${label}${extraM ? `<span class="ex-m">${extraM}</span>` : ''}</div></div></div>
         <span class="cat">${label}</span>
-        ${ui.tab === 'receita' ? `<span class="val num ${cls}${r.est ? ' est' : ''}">${ui.hidden ? '' : r.est ? '≈ ' : sign}${money(Math.abs(r.amount))}${r.est ? '<small>estimado</small>' : ''}</span>` : valHtml(r, view.month, (ui.hidden ? '' : r.est ? '≈ ' : sign) + money(Math.abs(r.amount)))}
+        ${ui.tab === 'receita' ? `<span class="val num ${cls}${r.est ? ' est' : ''}">${ui.hidden ? '' : sign}${money(Math.abs(r.amount))}${r.est ? '<small>a confirmar</small>' : ''}</span>` : valHtml(r, view.month, (ui.hidden ? '' : sign) + money(Math.abs(r.amount)))}
         <button class="edit" data-edit="${r.id}" aria-label="Editar">${ico('pencil', 'width:14px;height:14px')}</button>
       </div>`;
     }).join('');
@@ -5259,6 +5261,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     return [curKey(), addMonths(curKey(), 1)].flatMap(assinaturasOf).map(a => ({ ...a, diff: daysUntil(a.shownDate) }))
       .filter(a => a.diff >= 0 && a.diff <= 3).sort((a, b) => a.diff - b.diff);
   }
+  let bellKeys = [];
   function renderBell() {
     const list = dueSoon();
     const renew = renewSoon();
@@ -5282,7 +5285,14 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     const needBackup = !sync && hasData && backupDays > 30;
     // sincronização ligada mas falhando (token vencido, senha trocada…): avisa, senão os aparelhos param de conversar sem ninguém ver
     const syncErr = sync && syncState.error ? syncState.error : '';
-    $('#bellDot').hidden = !list.length && !renew.length && !faturasDue.length && !limAlert.length && !found.length && !prices.length && !needBackup && !syncErr;
+    // pontinho vermelho: só pra aviso que você ainda não viu. Abrir o sininho marca tudo como visto;
+    // volta se aparecer um aviso novo (ou se um aviso mudar, ex.: a conta passou a vencer hoje ou atrasou)
+    const day = iso => { const d = daysUntil(iso); return d < 0 ? 'late' : d === 0 ? 'today' : 'soon'; };
+    bellKeys = [...list.map(f => `f:${f.id}:${f.key}:${day(f.shownDate)}`), ...renew.map(a => `a:${a.id}:${a.shownDate}`),
+      ...faturasDue.map(c => `c:${c.id}:${c.fk}:${c.diff < 0 ? 'late' : c.diff === 0 ? 'today' : 'soon'}`), ...limAlert.map(l => `l:${l.name}:${l.state}`),
+      ...found.map(d => `s:${d.name}`), ...prices.map(x => `p:${x.sub?.id}:${x.amount ?? x.to ?? ''}`), ...(needBackup ? ['b'] : []), ...(syncErr ? ['y:' + syncErr] : [])];
+    const seen = new Set(ui.bellSeen || []);
+    $('#bellDot').hidden = !bellKeys.some(k => !seen.has(k));
     const whenTxt = diff => diff < 0 ? `Venceu há ${-diff} dia${diff === -1 ? '' : 's'}` : diff === 0 ? 'Vence hoje' : `Vence em ${diff} dia${diff === 1 ? '' : 's'}`;
     const faturasHtml = faturasDue.length ? `<h4 style="margin-top:12px">Faturas do cartão</h4>` + faturasDue.map(c =>
       `<div class="note" data-bellopen="${c.id}" data-key="${c.fk}" style="cursor:pointer" title="Abrir fatura">${logoHtml({ brand: c.bank, name: c.name, color: c.color }, 'sm')}<div><strong>${esc(c.name)} · ${monthName(c.fk)}</strong><small style="color:${c.diff < 0 ? 'var(--over)' : ''}">${whenTxt(c.diff)} · ${money(c.fatura.amount)}</small></div><button class="mini" data-bellfat="${c.id}" data-key="${c.fk}">Paguei</button></div>`).join('') : '';
@@ -5785,7 +5795,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     return a ? `<span class="via" title="Conta ${esc(a.name)}">${logoHtml(a)}<span class="vt">${esc(a.name)}</span></span>` : '';
   }
   function valHtml(item, key, text) {
-    if (!inFatura(item)) return item.est ? `<span class="val num est" title="Média dos últimos meses. Confirme quando a conta chegar.">${text}<small>estimado</small></span>` : `<span class="val num">${text}</span>`;
+    if (!inFatura(item)) return item.est ? `<span class="val num est" title="Mesmo valor do mês passado. Confirme ou troque quando a conta chegar.">${text}<small>a confirmar</small></span>` : `<span class="val num">${text}</span>`;
     const c = payCardOf(item), fk = itemFatKey(c, item, item.shownDate || dateIn(key, item.day || 1));
     return `<span class="val num absorbed" title="No cartão ${esc(c.name)}: entra na fatura de ${monthName(fk)}">${text}<small>fatura de ${shortMonth(fk)}</small></span>`;
   }
@@ -6509,10 +6519,10 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
   function openConfirmAmount(listName, id, key, receive = false) {
     const item = state[listName].find(x => x.id === id); if (!item) return;
     const isFixa = listName === 'fixas', cur = monthAmount(item, key);
-    const prev = Object.keys(item.amounts || {}).filter(k => k < key).sort().slice(-3);
+    const last = Object.keys(item.amounts || {}).filter(k => k < key).sort().pop();
     openModal(`<form id="f" novalidate>${modalHead(`${esc(item.desc || (isFixa ? 'Conta' : 'Entrada'))}: ${isFixa ? 'quanto veio?' : 'quanto caiu?'}`, `Valor de ${monthName(key)}. Os outros meses não mudam.`)}
       ${moneyField('fAmount', cur.amount, isFixa ? 'Valor da conta deste mês' : 'Valor que caiu este mês')}
-      <p class="help">${cur.est ? (prev.length ? `Preenchido com ${prev.length === 1 ? 'o valor do último mês' : `a média dos últimos ${prev.length} meses`}: ${prev.map(k => `${shortMonth(k)} ${brl.format(item.amounts[k] / 100)}`).join(' · ')}.` : 'Preenchido com o valor de costume.') : 'Valor que você já tinha confirmado.'}</p>
+      <p class="help">${cur.est ? (last ? `Igual a ${monthName(last)}. Se veio diferente, troque o valor.` : 'Valor de costume. Se veio diferente, troque o valor.') : 'Valor que você já tinha confirmado.'}</p>
       <div class="err" id="fErr"></div>
       <div class="actions"><span class="grow"></span><button type="button" class="btn cancel" data-close>Cancelar</button>
         <button type="submit" class="btn save">${isFixa ? 'Salvar e marcar paga' : receive ? 'Salvar e marcar recebido' : 'Salvar'}</button></div></form>`, m => {
@@ -6545,7 +6555,9 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     document.querySelectorAll('.pop').forEach(p => { p.hidden = true; });
     pop.hidden = !willShow;
   }
-  $('#bellBtn').addEventListener('click', e => { e.stopPropagation(); togglePop($('#bellPop')); });
+  $('#bellBtn').addEventListener('click', e => { e.stopPropagation(); togglePop($('#bellPop'));
+    // abriu o sininho: o que está nele agora conta como visto e o pontinho some
+    if (!$('#bellPop').hidden) { ui.bellSeen = bellKeys.slice(0, 200); saveUi(); $('#bellDot').hidden = true; } });
   $('#filterBtn').addEventListener('click', e => { e.stopPropagation(); togglePop($('#filterPop')); if (!$('#filterPop').hidden) $('#fSearch').focus(); });
   document.addEventListener('click', e => { if (!e.target.closest('.pop')) document.querySelectorAll('.pop').forEach(p => { p.hidden = true; }); });
   $('#bellPop').addEventListener('click', e => {
