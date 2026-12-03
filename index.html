@@ -3244,7 +3244,9 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     // mês que ainda não chegou (planejando): tudo no futuro — "vai cair", "vai sair", "previsão"
     const fut = view.month > curKey(), incFut = t.incomeKey > curKey();
     $('[data-explain="entrou"]').textContent = fut ? 'Vai cair na conta' : 'Caiu na conta';
-    $('[data-explain="saiu"]').textContent = fut ? 'Vai sair da conta' : 'Saiu da conta';
+    // no futuro enquanto ainda falta sair alguma coisa (ou falta cair, no caso da sobra); no passado quando já aconteceu tudo
+    const outLeft = view.month >= curKey() && t.aPagar > 0, pending = fut || outLeft || (view.month >= curKey() && t.aReceberMes > 0);
+    $('[data-explain="saiu"]').textContent = fut || outLeft ? 'Vai sair da conta' : 'Saiu da conta';
     const byWho = multi() ? members().map(m => [m, receitasOf(view.month).filter(r => !r.pending && whoOf(r) === m.id).reduce((x, r) => x + r.amount, 0)]).filter(([, v]) => v) : [];
     // Divisão do valor: uma barrinha com a proporção de cada parte e, embaixo, uma linha por parte (nome à esquerda, valor à direita)
     const splitHtml = parts => { parts = parts.filter(p => p.v > 0); if (!parts.length) return '';
@@ -3256,7 +3258,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     $('#kReceitaSub').innerHTML = (byWho.length > 1 ? splitHtml(byWho.map(([m, v]) => ({ n: m.name, v, c: memberColor(m.id), mark: avatar(m.id, true) }))) : '')
       + (recNote ? `<div class="knote">${recNote}</div>` : '');
     cnt($('#kDespesas'), t.despesas);
-    $('#kSaiuCap').textContent = !t.despesas ? '' : !t.aPagar ? 'Tudo pago' : `Falta pagar ${money(t.aPagar)}`;
+    $('#kSaiuCap').textContent = !t.despesas ? '' : !t.aPagar ? 'Tudo pago' : t.jaPago > 0 ? `Já saiu ${money(t.jaPago)}` : 'Nada saiu ainda';
     $('#kDespesasSub').innerHTML = splitHtml([{ n: 'Contas', v: t.fixas, c: '#8fa6c4' }, { n: 'Gastos', v: t.variaveis, c: '#d2ae86' },
       { n: 'Assinaturas', v: t.assinaturas, c: '#b29bcf' }, { n: 'Cartões', v: t.faturas, c: '#93b8a6' }]) || (t.despesas ? '' : '<div class="knote">Nada lançado ainda</div>');
     const signed = c => (c < 0 && !ui.hidden ? '–' : '') + money(Math.abs(c));
@@ -3278,7 +3280,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     // Sobra do mês: caiu − saiu, com sinal (o que você quer guardar aparece numa linha embaixo, sem mudar a sobra). A barra mostra quanto do que entrou já saiu
     // (passou de 100%: o pedaço a mais fica em âmbar, atenção sem alarme)
     const saved = fromSaved(t);
-    $('#kSobraLabel').textContent = saved ? (view.month > curKey() ? 'Vai usar do guardado' : 'Usou do guardado') : view.month > curKey() ? 'Vai sobrar' : 'Sobra';
+    $('#kSobraLabel').textContent = saved ? (pending ? 'Vai usar do guardado' : 'Usou do guardado') : pending ? 'Vai sobrar' : 'Sobra';
     { const n = monthName(view.month); $('#kMesT').textContent = (view.month > curKey() ? 'Previsão de ' : view.month === curKey() ? 'Seu mês · ' : '') + (view.month > curKey() ? n : n.charAt(0).toUpperCase() + n.slice(1)); }
     $('#capiScene')?.classList.toggle('tight', t.sobra < 0 && !saved);   // mês no vermelho: a Capi fica preocupadinha
     cnt($('#kSobra'), t.sobra, c => ui.hidden ? money(c) : saved ? money(Math.abs(c)) : (c < 0 ? '– ' : c > 0 ? '+ ' : '') + money(Math.abs(c)));
