@@ -308,6 +308,11 @@ svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
 .inside .it { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
 .inside .it span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .inside .it .logo { width: 20px; height: 20px; border-radius: 6px; font-size: .55rem; }
+.inside .it-go { width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 8px; margin: 0 -6px; padding: 6px; width: calc(100% + 12px); }
+.inside .it-go:hover, .inside .it-go:focus-visible { background: var(--card); }
+.inside .it-go > svg.i { flex: none; color: var(--muted); }
+.inside .it-tip { display: block; margin-top: 6px; color: var(--muted); font-size: .74rem; line-height: 1.35; }
+.modal .actions .link, .last-hint .link { white-space: nowrap; }
 .inside .sum { display: flex; justify-content: space-between; border-top: 1px solid var(--field-line); margin-top: 6px; padding-top: 8px; font-weight: 700; }
 .inside .warn { color: var(--amber); font-weight: 600; margin-top: 6px; }
 
@@ -2341,7 +2346,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
           <button class="ghost-ico" id="installBtn" title="Instalar o app no aparelho" aria-label="Instalar o app no aparelho" hidden><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5M5 20h14"/></svg></button>
           <button class="ghost-ico" id="eyeBtn" title="Esconder valores" aria-label="Esconder valores"><svg class="i"><use href="#i-eye"/></svg></button>
           <div class="bell" style="position:relative">
-            <button class="ghost-ico" id="bellBtn" title="Contas a vencer" aria-label="Contas a vencer"><svg class="i" style="width:18px;height:18px"><use href="#i-bell"/></svg></button>
+            <button class="ghost-ico" id="bellBtn" title="Avisos" aria-label="Avisos" aria-haspopup="true" aria-expanded="false"><svg class="i" style="width:18px;height:18px"><use href="#i-bell"/></svg></button>
             <span class="dot" id="bellDot" hidden></span>
             <div class="pop" id="bellPop" hidden></div>
           </div>
@@ -3361,6 +3366,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     renderHeadline(tc);
 
     $('#eyeBtn').innerHTML = ico(ui.hidden ? 'eye-off' : 'eye');
+    { const t = ui.hidden ? 'Mostrar valores' : 'Esconder valores'; $('#eyeBtn').title = t; $('#eyeBtn').setAttribute('aria-label', t); $('#eyeBtn').setAttribute('aria-pressed', ui.hidden); }
     requestAnimationFrame(moveTabInd);
     document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('active', b.dataset.tab === ui.tab); b.setAttribute('aria-selected', b.dataset.tab === ui.tab); });
     // celular: a barra de abas rola até a aba ativa (ex.: ao ir para Metas pelo link da Visão geral)
@@ -4942,12 +4948,17 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
         if (!its.length) return;
         const a = cents(amount), rest = a - itSum;
         m.querySelector('#insideBox').innerHTML = `<div class="inside"><div style="font-weight:700;margin-bottom:4px">Já dentro desta fatura</div>
-          ${its.map(i => `<div class="it">${logoHtml(i.name ? i : { name: i.label, color: '#94a3b8' })}<span>${esc(i.label)} <span style="color:var(--muted)">· ${i.kind}</span></span><span class="num">${money(i.amount)}</span></div>`).join('')}
+          ${its.map(i => { const buy = i.kind === 'Gasto' || i.kind.startsWith('Parcela');   // compra: toca e abre pra corrigir (ex.: mudar de fatura)
+            const inner = `${logoHtml(i.name ? i : { name: i.label, color: '#94a3b8' })}<span>${esc(i.label)} <span style="color:var(--muted)">· ${i.kind === 'Gasto' ? dm(i.shownDate) : i.kind}</span></span><span class="num">${money(i.amount)}</span>`;
+            return buy ? `<button type="button" class="it it-go" data-itedit="${i.id}" title="Abrir a compra">${inner}${ico('right', 'width:12px;height:12px')}</button>` : `<div class="it">${inner}</div>`; }).join('')}
+          ${its.some(i => i.kind === 'Gasto' || i.kind.startsWith('Parcela')) ? `<small class="it-tip">Alguma compra é da próxima fatura? Toque nela e mude em "Cai em qual fatura?".</small>` : ''}
           <div class="sum"><span>${a ? 'Outras compras' : 'Soma dos itens'}</span><span class="num">${ui.hidden ? '' : (a ? rest : itSum) < 0 ? '–' : ''}${money(Math.abs(a ? rest : itSum))}</span></div>
           ${a && rest < 0 ? `<div class="warn">A fatura está menor que a soma dos itens. Confira o valor.</div>` : ''}</div>`;
       };
       const set = bindMoney(amount, drawInside);
       drawInside();
+      m.querySelector('#insideBox').addEventListener('click', e => { const b = e.target.closest('[data-itedit]'); if (!b) return;
+        const v = state.variaveis.find(x => x.id === b.dataset.itedit); if (v) openVariavel(v); });
       m.querySelector('#fPaid').addEventListener('change', e => { const b = m.querySelector('#fDebitBox'); if (b) b.hidden = !e.target.checked; });
       m.querySelector('#fLast')?.addEventListener('click', () => set(last.amount));
       m.querySelector('#fPrevUse')?.addEventListener('click', () => set(faturaPreview(card.id, key)));
@@ -6610,12 +6621,13 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     const willShow = show ?? pop.hidden;
     document.querySelectorAll('.pop').forEach(p => { p.hidden = true; });
     pop.hidden = !willShow;
+    $('#bellBtn').setAttribute('aria-expanded', !$('#bellPop').hidden);
   }
   $('#bellBtn').addEventListener('click', e => { e.stopPropagation(); togglePop($('#bellPop'));
     // abriu o sininho: o que está nele agora conta como visto e o pontinho some
     if (!$('#bellPop').hidden) { ui.bellSeen = bellKeys.slice(0, 200); saveUi(); $('#bellDot').hidden = true; } });
   $('#filterBtn').addEventListener('click', e => { e.stopPropagation(); togglePop($('#filterPop')); if (!$('#filterPop').hidden) $('#fSearch').focus(); });
-  document.addEventListener('click', e => { if (!e.target.closest('.pop')) document.querySelectorAll('.pop').forEach(p => { p.hidden = true; }); });
+  document.addEventListener('click', e => { if (!e.target.closest('.pop')) { document.querySelectorAll('.pop').forEach(p => { p.hidden = true; }); $('#bellBtn').setAttribute('aria-expanded', 'false'); } });
   $('#bellPop').addEventListener('click', e => {
     const b = e.target.closest('[data-bellpay]');
     if (b) { togglePaid(b.dataset.bellpay, b.dataset.key); toast('Conta marcada como paga'); }
@@ -8021,7 +8033,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
           const arcs = sl.map(([len, col], n) => { const c = `<circle cx="21" cy="21" r="15.915" fill="none" stroke="${col}" stroke-width="6" stroke-dasharray="${len - .5} ${100 - len + .5}" stroke-dashoffset="${-o}" style="--d:${n * 160}ms"/>`; o += len; return c; }).join('');
           o = 0; const icons = sl.map(([len, , ic], n) => { const a = (o + (len - .5) / 2) / 100 * Math.PI * 2; o += len; return `<span class="ob-dic" style="left:${(50 + 37.9 * Math.sin(a)).toFixed(1)}%;top:${(50 - 37.9 * Math.cos(a)).toFixed(1)}%;--d:${700 + n * 120}ms"><svg class="i"><use href="#c-${ic}"/></svg></span>`; }).join('');
           return `<div class="ob-donut"><svg viewBox="0 0 42 42">${arcs}</svg>${icons}
-          <div class="ob-dc"><small>Saiu da conta</small><b>${R(215000)}</b></div></div>
+          <div class="ob-dc"><small>Gastou</small><b>${R(215000)}</b></div></div>
           <div class="ob-note">${ico('bell', 'width:15px;height:15px')}<span><b>Amanhã vence a conta de luz</b><small>R$ 180,00 · o app te lembra antes de vencer</small></span></div>`; } },
       { k: 'pronto', c: ['#0fae90', '#22c55e'], last: true, next: 'Começar a usar', title: () => `Tudo pronto, <em>${esc(nickOf())}</em>!`, sub: () => invited ? 'Agora é só digitar o código do convite que te passaram.' : 'Seus dados ficam só neste aparelho. Se quiser, dá pra colocar senha ou usar em outro celular depois, em ⚙.',
         art: () => `<div class="ob-confetti" aria-hidden="true">${Array.from({ length: 34 }, (_, n) => { const a = n / 34 * Math.PI * 2 + (n % 3) * .2, r = 110 + (n * 47) % 90;
