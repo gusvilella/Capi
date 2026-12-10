@@ -549,6 +549,8 @@ svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
 .ov-more small { font-weight: 500; color: var(--muted); font-size: .76rem; }
 @media (prefers-reduced-motion: reduce) { .ov-more svg.i { transition: none; } }
 .ov-row .ov-next { display: block; margin-top: 1px; }
+.fat-warn { display: flex !important; align-items: center; gap: 4px; margin-top: 3px; color: var(--amber) !important; font-size: .72rem; font-weight: 500; }
+.fat-warn svg.i { flex: none; }
 .ov-row .amt { text-align: right; } .ov-row .ov-sofar { display: block; font-size: .68rem; font-weight: 500; color: var(--muted); }
 .card-next { white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; padding: 5px 10px; border: 0; border-radius: 999px; background: var(--field); color: var(--ink-2); font: inherit; font-size: .74rem; font-weight: 500; cursor: pointer; min-height: 30px; }
 .card-next b { color: var(--ink); font-weight: 650; } .card-next:hover { background: var(--field-line); }
@@ -944,7 +946,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-event
 .goal-emoji svg.i { width: 16px; height: 16px; stroke-width: 1.8; }
 .emoji-pick button { display: grid; place-items: center; color: var(--ink-2); }
 .emoji-pick button svg.i { width: 18px; height: 18px; stroke-width: 1.8; }
-.legend .pct { background: none !important; color: var(--muted) !important; padding: 0; font-weight: 500; }
+.legend .pct { background: none !important; color: var(--muted) !important; padding: 0; font-weight: 500; min-width: 3.2ch; text-align: right; font-variant-numeric: tabular-nums; }
 .ins { background: none; border-radius: 0; padding: 10px 0; border-top: 1px solid var(--line); }
 .ins:first-child { border-top: 0; }
 .idea { background: none; border-radius: 0; padding: 12px 0; border-top: 1px solid var(--line); }
@@ -1925,6 +1927,10 @@ html:root[data-theme="dark"] .bar-mv i::after { background: linear-gradient(90de
   .tabs::-webkit-scrollbar { display: none; }
   .tabs button { flex: none; white-space: nowrap; }
 }
+/* abas rolando: esmaece a beirada onde ainda tem aba escondida */
+.tabs.more-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+.tabs.more-l { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
+.tabs.more-l.more-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
 /* celulares pequenos (320px): o seletor de mês cabe sem empurrar a página para o lado */
 @media (max-width: 360px) {
   .top-right { gap: 4px; }
@@ -2828,7 +2834,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
   const avatar = (id, sm) => { const m = (state.family?.members || []).find(x => x.id === id); return avBadge(avFor(m?.av, m?.name), sm ? 'sm' : ''); };
   const famAvatars = sm => `<span class="av-pair">${members().slice(0, 3).map(m => avatar(m.id, sm)).join('')}</span>`;
   const whoBadge = x => { const w = multi() && whoOf(x); return w ? `<span class="who-b" title="De ${esc(memberName(w))}">${avatar(w, true)}</span>` : ''; };
-  // "Leo e Ane", "Leo, Ane e Bia"; mais de 3: "família"
+  // "Leonardo e Samantha", "Leonardo, Samantha e Bia"; mais de 3: "família"
   const familyNames = () => { const n = members().map(m => m.name); return n.length > 3 ? 'família' : n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1] : n[0] || ''; };
 
   // Valor de um item recorrente num mês: o que você confirmou naquele mês; se o valor varia e ainda não foi
@@ -3199,6 +3205,12 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
       el.classList.add('rv-wait'); revealIO.observe(el);
     });
   }
+  function tabsEdge() {
+    const t = $('#tabs'); if (!t) return;
+    const max = t.scrollWidth - t.clientWidth;
+    t.classList.toggle('more-r', max > 4 && t.scrollLeft < max - 4);
+    t.classList.toggle('more-l', max > 4 && t.scrollLeft > 4);
+  }
   function moveTabInd() {
     const ind = $('#tabInd'), act = document.querySelector('#tabs button.active');
     if (!ind || !act) return;
@@ -3344,7 +3356,8 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
         const sr = strip.getBoundingClientRect(), ar = act.getBoundingClientRect();
         const dx = ar.left < sr.left ? ar.left - sr.left - 12 : ar.right > sr.right ? ar.right - sr.right + 12 : 0;
         if (dx) strip.scrollBy({ left: dx, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      } }
+      }
+      tabsEdge(); }
     $('#manageBtn').hidden = ['fixa', 'assin', 'cartoes', 'metas'].includes(ui.tab);
     { const ob = $('#organizeBtn'), nOrg = ui.tab === 'variavel' ? organizeSuggestions().length : 0; ob.hidden = !nOrg; if (nOrg) ob.querySelector('span').textContent = `Organizar categorias · ${nOrg} ${nOrg > 1 ? 'sugestões' : 'sugestão'}`; }
     $('#manageBtn').innerHTML = ui.tab === 'invest'
@@ -3963,6 +3976,9 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     });
   }
 
+  // fatura digitada menor que as compras lançadas nela (e ainda não paga): alguma compra deve estar na fatura errada
+  const fatMismatch = (c, k) => { const f = (state.faturas[c.id] || {})[k]; if (!f || f.paid) return 0; const d = faturaPreview(c.id, k) - f.amount; return d >= 100 ? d : 0; };
+  const mismatchNote = (c, k) => { const d = fatMismatch(c, k); return d ? `<small class="fat-warn">Compras somam ${money(d)} a mais que a fatura</small>` : ''; };
   const shownKey = (c, k) => { const f = (state.faturas[c.id] || {})[k]; return k === curKey() && f && f.paid ? addMonths(k, 1) : k; };
   // linha "Anterior": a fatura que você acabou de pagar, com o valor dela
   const prevLine = (c, k) => { const f = (state.faturas[c.id] || {})[k]; return k === curKey() && f && f.paid ? f.amount : null; };
@@ -3977,7 +3993,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
         const pv = prevLine(c, view.month);
         const next = pv !== null ? `<small class="ov-next">Anterior: ${money(pv)} · paga</small>` : '';
         return `<div class="ov-row">${logoHtml({ brand: c.bank, name: c.name, color: c.color })}
-          <div class="grow"><b>${esc(c.name)}${c.last4 ? ` •${esc(c.last4)}` : ''}</b><small>${st} · vence ${dm(faturaDates(c, k).due)}</small>
+          <div class="grow"><b>${esc(c.name)}${c.last4 ? ` •${esc(c.last4)}` : ''}</b><small>${st} · vence ${dm(faturaDates(c, k).due)}</small>${mismatchNote(c, k)}
             ${next}${c.limit ? `<div class="meter bar-mv ${pct > 0.9 ? 'over' : pct > 0.7 ? 'warn' : 'info'}" style="--i:${ci}"><i style="width:${Math.min(pct, 1) * 100}%"></i></div>` : ''}</div>
           <span class="amt">${amt ? money(amt) : '—'}${!f && amt && fs === 'open' ? '<small class="ov-sofar">até agora</small>' : ''}</span></div>`;
       }).join('') + (cards.length > 1 ? `<div class="ov-row ov-tot"><div class="grow"><small>${cards.some(c => shownKey(c, view.month) !== view.month) ? 'Faturas atuais' : `Faturas que vencem em ${monthName(view.month)}`}</small></div><span class="amt">${money(cards.reduce((s, c) => s + cardOut(c, shownKey(c, view.month)), 0))}</span></div>` : '')
@@ -4764,7 +4780,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
       return `<div class="row atop">
         <span class="date">${logoHtml({ brand: c.bank, name: c.name, color: c.color })}</span>
         <div class="name"><span title="${esc(tip)}">${whoBadge(c)}${esc(c.name)}${c.last4 ? ` <small>•${esc(c.last4)}</small>` : ''}</span>
-          <div class="card-sub">Vence ${dm(c.dates.due)} · fecha ${dm(c.dates.close)}</div>${(() => {
+          <div class="card-sub">Vence ${dm(c.dates.due)} · fecha ${dm(c.dates.close)}</div>${mismatchNote(c, c.fk)}${(() => {
             const pv = prevLine(c, view.month); if (pv === null) return '';
             return `<button type="button" class="card-next" data-fatura="${c.id}" data-key="${view.month}">Anterior: <b class="num">${money(pv)}</b> ${ico('right', 'width:12px;height:12px')}</button>`; })()}
           ${limit}
@@ -5446,7 +5462,8 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     // Reserva (teclados que não enviam beforeinput): lê só os dígitos
     input.addEventListener('input', () => set(Number(input.value.replace(/\D/g, '').slice(0, 11)) || 0));
     // Ao entrar no campo, seleciona tudo: o primeiro número digitado substitui o valor (bom pra corrigir saldos)
-    input.addEventListener('focus', () => setTimeout(() => { if (document.activeElement === input) input.select(); }, 0));
+    // seleciona tudo pra digitar por cima, mas só se ainda não começou a digitar (senão apagava o 1º dígito)
+    input.addEventListener('focus', () => { const v0 = input.value; setTimeout(() => { if (document.activeElement === input && input.value === v0) input.select(); }, 0); });
     return set;
   }
   const cents = input => Number(input.dataset.cents) || 0;
@@ -6075,7 +6092,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     box.addEventListener('click', e => { const b = e.target.closest('[data-use]'); if (!b) return; box.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); onChange(b.dataset.use === 'fam'); });
   }
   // Campo "adicionar pessoa" (nome + botão) que monta a lista em "list" (array de nomes)
-  const memberAddHtml = p => `<div class="mem-list" id="${p}MemList"></div><div class="mem-add"><input class="input" id="${p}MemIn" maxlength="20" placeholder="Nome ou apelido. Ex.: Ane" autocapitalize="words" /><button type="button" class="btn-soft" id="${p}MemAdd">${ico('plus')}Adicionar</button></div>`;
+  const memberAddHtml = p => `<div class="mem-list" id="${p}MemList"></div><div class="mem-add"><input class="input" id="${p}MemIn" maxlength="20" placeholder="Nome ou apelido. Ex.: Samantha" autocapitalize="words" /><button type="button" class="btn-soft" id="${p}MemAdd">${ico('plus')}Adicionar</button></div>`;
   function bindMemberAdd(root, p, list, onChange, avOf = n => avFor('', n)) {
     const draw = () => {
       root.querySelector(`#${p}MemList`).innerHTML = list.map((n, i) => `<div class="mem-row">${avBadge(avOf(n), 'md')}<span>${esc(n)}</span><button type="button" class="x" data-rmmem="${i}" aria-label="Tirar ${esc(n)}">${ico('x')}</button></div>`).join('');
@@ -6429,6 +6446,9 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
   });
 
   // ================= Eventos =================
+  // abas que não cabem: um esmaecido na beirada mostra que dá pra rolar pro lado
+  $('#tabs').addEventListener('scroll', tabsEdge, { passive: true });
+  addEventListener('resize', tabsEdge);
   $('#tabs').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (OUT_TABS.includes(b.dataset.tab)) ui.lastOut = b.dataset.tab;
