@@ -4258,7 +4258,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     if (avg) out.push(['🧮', `Média de despesas: <b>${money(avg)}</b>/mês`, 'Últimos 3 meses com lançamentos']);
     if (t.receita && !(cur && t.saldo <= 0)) {   // no mês atual com falta, o "Faltam R$ X" acima já diz isso
       const rate = Math.round((t.receita - t.despesas) / t.receita * 100);
-      out.push([rate >= 20 ? '🌱' : rate >= 0 ? '🙂' : '⚠️', rate >= 0 ? `Sobrou <b>${rate}%</b> do que entrou neste mês` : `Saiu <b>${money(t.despesas - t.receita)}</b> a mais do que entrou`, rate >= 20 ? 'Ótimo ritmo pra investir' : rate >= 0 ? 'Tente chegar em 20%' : 'Vale rever as maiores categorias']);
+      out.push([rate >= 20 ? '🌱' : rate >= 0 ? '🙂' : '⚠️', rate >= 0 ? (cur && (t.aPagar > 0 || t.aReceberMes > 0) ? `Até agora, sobrou <b>${rate}%</b> do que caiu` : `Sobrou <b>${rate}%</b> do que entrou neste mês`) : `Saiu <b>${money(t.despesas - t.receita)}</b> a mais do que entrou`, rate >= 20 ? 'Ótimo ritmo pra investir' : rate >= 0 ? 'Tente chegar em 20%' : 'Vale rever as maiores categorias']);
     }
     const snaps = Object.entries(state.snapshots || {}).sort(([x], [y]) => x.localeCompare(y));
     if (snaps.length) {
