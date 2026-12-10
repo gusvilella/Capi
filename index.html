@@ -5330,6 +5330,8 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
       }
       return out.sort((a, b) => a.diff - b.diff);
     })();
+    // entrada "a receber" cuja data já chegou: pergunta se já caiu (um toque marca)
+    const lateIn = receitasOf(curKey()).filter(r => r.pending && r.shownDate <= todayIso).sort((a, b) => a.shownDate.localeCompare(b.shownDate));
     const limAlert = limitsOf(curKey()).filter(l => l.state !== 'ok');
     const found = detectSubs(), prices = priceChanges();
     // Lembrete de backup: dados só neste navegador (sem sincronização) e mais de 30 dias sem backup
@@ -5342,7 +5344,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     // pontinho vermelho: só pra aviso que você ainda não viu. Abrir o sininho marca tudo como visto;
     // volta se aparecer um aviso novo (ou se um aviso mudar, ex.: a conta passou a vencer hoje ou atrasou)
     const day = iso => { const d = daysUntil(iso); return d < 0 ? 'late' : d === 0 ? 'today' : 'soon'; };
-    bellKeys = [...list.map(f => `f:${f.id}:${f.key}:${day(f.shownDate)}`), ...renew.map(a => `a:${a.id}:${a.shownDate}`),
+    bellKeys = [...lateIn.map(r => `r:${r.id}:${curKey()}`), ...list.map(f => `f:${f.id}:${f.key}:${day(f.shownDate)}`), ...renew.map(a => `a:${a.id}:${a.shownDate}`),
       ...faturasDue.map(c => `c:${c.id}:${c.fk}:${c.diff < 0 ? 'late' : c.diff === 0 ? 'today' : 'soon'}`), ...limAlert.map(l => `l:${l.name}:${l.state}`),
       ...found.map(d => `s:${d.name}`), ...prices.map(x => `p:${x.sub?.id}:${x.amount ?? x.to ?? ''}`), ...(needBackup ? ['b'] : []), ...(syncErr ? ['y:' + syncErr] : [])];
     const seen = new Set(ui.bellSeen || []);
@@ -5350,13 +5352,15 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     const whenTxt = diff => diff < 0 ? `Venceu há ${-diff} dia${diff === -1 ? '' : 's'}` : diff === 0 ? 'Vence hoje' : `Vence em ${diff} dia${diff === 1 ? '' : 's'}`;
     const faturasHtml = faturasDue.length ? `<h4 style="margin-top:12px">Faturas do cartão</h4>` + faturasDue.map(c =>
       `<div class="note" data-bellopen="${c.id}" data-key="${c.fk}" style="cursor:pointer" title="Abrir fatura">${logoHtml({ brand: c.bank, name: c.name, color: c.color }, 'sm')}<div><strong>${esc(c.name)} · ${monthName(c.fk)}</strong><small style="color:${c.diff < 0 ? 'var(--over)' : ''}">${whenTxt(c.diff)} · ${money(c.fatura.amount)}</small></div><button class="mini" data-bellfat="${c.id}" data-key="${c.fk}">Paguei</button></div>`).join('') : '';
+    const inHtml = lateIn.length ? `<h4>Já caiu?</h4>` + lateIn.map(r => { const d = -daysUntil(r.shownDate);
+      return `<div class="note"><div><strong>${esc(r.desc)}</strong><small>${d === 0 ? 'Era pra cair hoje' : `Era pra cair dia ${+r.shownDate.slice(8)}`} · ${money(r.amount)}</small></div><button class="mini" data-bellrecv="${r.id}">Caiu</button></div>`; }).join('') : '';
     const limHtml = limAlert.length ? `<h4 style="margin-top:12px">Limites de gastos</h4>` + limAlert.map(l =>
       `<div class="note"><span class="ldot" style="background:${l.color};width:10px;height:10px;border-radius:50%;flex:none"></span><div><strong>${esc(l.name)}</strong><small style="color:${l.state === 'over' ? 'var(--over)' : 'var(--amber)'}">${l.state === 'over' ? `Passou ${money(l.spent - l.limit)}` : `${Math.round(l.pct * 100)}% usado`} · ${money(l.spent)} de ${money(l.limit)}</small></div></div>`).join('') : '';
     const renewHtml = renew.length ? `<h4 style="margin-top:12px">Assinaturas renovando</h4>` + renew.map(a =>
       `<div class="note">${logoHtml(a, 'sm')}<div><strong>${esc(a.name)}</strong><small>${a.diff === 0 ? 'Cobra hoje' : `Cobra em ${a.diff} dia${a.diff === 1 ? '' : 's'}`} · ${money(a.amount)}</small></div></div>`).join('') : '';
     $('#bellPop').innerHTML = (syncErr ? `<div class="note"><span class="det-ic"><svg class="i"><use href="#c-cloud-alert"/></svg></span><div style="flex:1"><strong>Sincronização parada</strong><small style="color:var(--red)">${esc(syncErr)}</small></div><button class="mini" data-bellsync>Tentar</button></div>` : '')
       + (needBackup ? `<div class="note"><span class="det-ic"><svg class="i"><use href="#c-save"/></svg></span><div style="flex:1"><strong>Faça um backup</strong><small>${ui.lastBackup ? `O último foi há ${backupDays} dias.` : 'Seus dados ficam só neste navegador.'} Ou ligue a sincronização.</small></div><button class="mini" data-bellbackup>Backup</button></div>` : '')
-      + `<h4${needBackup ? ' style="margin-top:12px"' : ''}>Contas a vencer</h4>` + (list.length ? list.map(f => {
+      + inHtml + `<h4${needBackup || inHtml ? ' style="margin-top:12px"' : ''}>Contas a vencer</h4>` + (list.length ? list.map(f => {
       const diff = daysUntil(f.shownDate);
       const when = diff < 0 ? `Venceu há ${-diff} dia${diff === -1 ? '' : 's'}` : diff === 0 ? 'Vence hoje' : `Vence em ${diff} dia${diff === 1 ? '' : 's'}`;
       return `<div class="note"><div><strong>${esc(f.desc)}</strong><small style="color:${diff < 0 ? 'var(--over)' : ''}">${when} · ${money(f.amount)}</small></div><button class="mini" data-bellpay="${f.id}" data-key="${f.key}">Paguei</button></div>`;
@@ -6542,15 +6546,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     const cf = e.target.closest('[data-confirm]');
     if (cf) return withMemo(openConfirmAmount)('receitas', cf.dataset.confirm, view.month);
     const rec = e.target.closest('[data-receive]');
-    if (rec) {
-      const r = state.receitas.find(x => x.id === rec.dataset.receive);
-      if (r.recurring && r.varia) return withMemo(openConfirmAmount)('receitas', r.id, view.month, true);
-      const snap = JSON.stringify({ r: state.receitas, x: state.received || {} });
-      if (r.recurring) { const l = (state.received ||= {})[view.month] ||= []; if (!l.includes(r.id)) l.push(r.id); }   // só este mês
-      else r.pending = false;
-      save(); render(); toast('Marcado como recebido', 'Desfazer', () => { const o = JSON.parse(snap); state.receitas = o.r; state.received = o.x; commit(); });
-      return;
-    }
+    if (rec) return markReceived(rec.dataset.receive, view.month);
     const ga = e.target.closest('[data-goaladd]');
     if (ga) return openGoalAdd(state.metas.find(x => x.id === ga.dataset.goaladd));
     const ed = e.target.closest('[data-edit]');
@@ -6623,6 +6619,8 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
   $('#bellPop').addEventListener('click', e => {
     const b = e.target.closest('[data-bellpay]');
     if (b) { togglePaid(b.dataset.bellpay, b.dataset.key); toast('Conta marcada como paga'); }
+    const br = e.target.closest('[data-bellrecv]');
+    if (br) return markReceived(br.dataset.bellrecv, curKey());
     const bf = e.target.closest('[data-bellfat]');
     if (bf) return toggleFaturaPaid(bf.dataset.bellfat, bf.dataset.key);
     if (e.target.closest('[data-bellsync]')) { togglePop($('#bellPop'), false); pullNow(false); return; }
@@ -6635,6 +6633,14 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     if (bo) { togglePop($('#bellPop'), false); openFatura(state.cards.find(x => x.id === bo.dataset.bellopen), bo.dataset.key); }
   });
 
+  function markReceived(id, key) {
+    const r = state.receitas.find(x => x.id === id); if (!r) return;
+    if (r.recurring && r.varia) return withMemo(openConfirmAmount)('receitas', r.id, key, true);
+    const snap = JSON.stringify({ r: state.receitas, x: state.received || {} });
+    if (r.recurring) { const l = (state.received ||= {})[key] ||= []; if (!l.includes(r.id)) l.push(r.id); }   // só este mês
+    else r.pending = false;
+    save(); render(); toast('Marcado como recebido', 'Desfazer', () => { const o = JSON.parse(snap); state.receitas = o.r; state.received = o.x; commit(); });
+  }
   function fillFilter() {
     const sel = $('#fCat');
     sel.hidden = ['fixa', 'invest', 'assin', 'cartoes', 'metas'].includes(ui.tab);
