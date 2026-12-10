@@ -278,6 +278,7 @@ svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
 .who-pick button.on { border-color: var(--ink); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .acc-ic { position: relative; display: inline-flex; }
 .acc-who { position: absolute; right: -7px; bottom: -6px; border: 0; background: none; padding: 0; display: inline-flex; cursor: pointer; }
+.acc-who::after { content: ""; position: absolute; inset: -10px; }   /* área de toque de 36px, o desenho continua pequeno */
 .acc-who .fam { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--field); color: var(--muted); box-shadow: 0 0 0 1.5px var(--card); }
 .acc-who .fam svg.i { width: 10px; height: 10px; }
 .inv-code { margin-top: 8px; font-size: 1.6rem; font-weight: 800; letter-spacing: .16em; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--field); border-radius: 12px; padding: 12px 16px; text-align: center; user-select: all; }
@@ -2206,6 +2207,16 @@ html:root .cat-chip, html:root .check { border-radius: 16px !important; }
 html:root .toast { border-radius: 999px !important; }
 /* cartõezinhos de aviso dentro das abas (assinaturas encontradas, resumo das metas) */
 html:root #mainGrid .detect, html:root #mainGrid .goal-sum { border-radius: 20px; }
+
+/* tablet e notebook pequeno (641–1180px): o dinheiro e o mês um embaixo do outro, cada um na largura toda (antes, lado a lado, os valores cortavam: "R." no lugar de "R$ 10.700,00") */
+@media (min-width: 641px) and (max-width: 1180px) {
+  html:root .kpis { grid-template-columns: minmax(0, 1fr) !important; }
+  html:root .kpi.contas { min-height: 150px; }
+}
+/* até 880px os três blocos do mês ficam um embaixo do outro, como no celular */
+@media (min-width: 641px) and (max-width: 879px) {
+  html:root .kpi.mes .mes-row { grid-template-columns: minmax(0, 1fr) !important; }
+}
 
 /* texto do bloco do dinheiro sempre por cima da Capi; ela não pega toque */
 .kpi.contas .kpi-value, .kpi.contas #kSaldoSub { position: relative; z-index: 1; }
@@ -4606,6 +4617,8 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
   }
   // Gastos que se repetem todo mês com valor parecido (ou serviços conhecidos) e ainda não estão em Assinaturas
   function detectSubs() { return cached('subs', detectSubsRaw); }
+  // gastos do dia a dia que se repetem todo mês mas não são assinatura (mercado, farmácia, transporte, comida, presente…)
+  const NOT_SUB = /mercad|supermerc|atacad|assai|carrefour|feira|hortifruti|acougue|padaria|panific|farmac|drogaria|droga ?raia|drogasil|uber|\b99\b|taxi|onibus|metro|posto|gasolina|combust|estacion|pedagio|ifood|rappi|restaur|lanche|lanchonete|pizza|hamburg|burger|bar\b|cafe|cinema|presente|loja|shopping|roupa|salao|cabel|barbe|pet ?shop|veterin|feirinha|mercadinho|emporio|acai|sorvete|jantar|almoco/;
   function detectSubsRaw() {
     const ignore = new Set(state.subIgnore || []), groups = {};
     for (const v of state.variaveis) {
@@ -4624,6 +4637,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
       const last = byMonth[lastMonth].sort((a, b) => a.date.localeCompare(b.date))[byMonth[lastMonth].length - 1];
       if (subFor(last.desc, lastMonth) || (brand && state.assinaturas.some(a => a.brand === brand && activeIn(a, curKey())))) continue;
       if (!brand) {
+        if (NOT_SUB.test(norm(last.desc)) || NOT_SUB.test(norm(cat(last.category)?.name || '').replace(/^(comida|mercado|carro|transporte|saude|lazer)$/, 'mercado'))) continue;   // gasto do dia a dia, não assinatura
         const recent = months.slice(-3);
         if (recent.length < 3 || recent.some(m => byMonth[m].length > 1)) continue;   // várias compras no mês: não é assinatura
         if (mdiff(recent[0], recent[2]) > 3) continue;
@@ -4869,8 +4883,8 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
         <button type="button" id="fNext" aria-label="Próxima fatura">${ico('right')}</button></div>
       ${ccPreview(card)}
       ${moneyField('fAmount', f ? f.amount : 0, 'Valor da fatura')}
-      ${last && !f ? `<div class="last-hint"><span>Mês passado: ${brl.format(last.amount / 100)}</span><button type="button" class="link" id="fLast">Usar esse valor</button></div>` : ''}
-      ${!f && faturaPreview(card.id, key) ? `<div class="last-hint"><span>Soma do que já está nesta fatura: ${brl.format(faturaPreview(card.id, key) / 100)}</span><button type="button" class="link" id="fPrevUse">Usar esse valor</button></div>` : ''}
+      ${last && !f ? `<div class="last-hint"><span>Mês passado: ${money(last.amount)}</span><button type="button" class="link" id="fLast">Usar esse valor</button></div>` : ''}
+      ${!f && faturaPreview(card.id, key) ? `<div class="last-hint"><span>Soma do que já está nesta fatura: ${money(faturaPreview(card.id, key))}</span><button type="button" class="link" id="fPrevUse">Usar esse valor</button></div>` : ''}
       <div id="insideBox"></div>
       ${st === 'late' && f && !nextF ? `<div class="movebox">Essa fatura venceu em ${dm(due)} e está sem pagar. Se esse valor é da fatura que ainda está aberta (fecha ${dm(faturaDates(card, next).close)}), mova pra de ${monthName(next)}.
         <br><button type="button" class="btn-soft" id="fMove">${ico('right', 'width:13px;height:13px')}Mover para a fatura de ${monthName(next)}</button></div>` : ''}
@@ -4888,8 +4902,8 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
         if (!its.length) return;
         const a = cents(amount), rest = a - itSum;
         m.querySelector('#insideBox').innerHTML = `<div class="inside"><div style="font-weight:700;margin-bottom:4px">Já dentro desta fatura</div>
-          ${its.map(i => `<div class="it">${logoHtml(i.name ? i : { name: i.label, color: '#94a3b8' })}<span>${esc(i.label)} <span style="color:var(--muted)">· ${i.kind}</span></span><span class="num">${brl.format(i.amount / 100)}</span></div>`).join('')}
-          <div class="sum"><span>${a ? 'Outras compras' : 'Soma dos itens'}</span><span class="num">${brl.format((a ? rest : itSum) / 100)}</span></div>
+          ${its.map(i => `<div class="it">${logoHtml(i.name ? i : { name: i.label, color: '#94a3b8' })}<span>${esc(i.label)} <span style="color:var(--muted)">· ${i.kind}</span></span><span class="num">${money(i.amount)}</span></div>`).join('')}
+          <div class="sum"><span>${a ? 'Outras compras' : 'Soma dos itens'}</span><span class="num">${ui.hidden ? '' : (a ? rest : itSum) < 0 ? '–' : ''}${money(Math.abs(a ? rest : itSum))}</span></div>
           ${a && rest < 0 ? `<div class="warn">A fatura está menor que a soma dos itens. Confira o valor.</div>` : ''}</div>`;
       };
       const set = bindMoney(amount, drawInside);
