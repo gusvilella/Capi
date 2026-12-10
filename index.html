@@ -2346,7 +2346,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
           <button class="ghost-ico" id="installBtn" title="Instalar o app no aparelho" aria-label="Instalar o app no aparelho" hidden><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5M5 20h14"/></svg></button>
           <button class="ghost-ico" id="eyeBtn" title="Esconder valores" aria-label="Esconder valores"><svg class="i"><use href="#i-eye"/></svg></button>
           <div class="bell" style="position:relative">
-            <button class="ghost-ico" id="bellBtn" title="Contas a vencer" aria-label="Contas a vencer"><svg class="i" style="width:18px;height:18px"><use href="#i-bell"/></svg></button>
+            <button class="ghost-ico" id="bellBtn" title="Avisos" aria-label="Avisos" aria-haspopup="true" aria-expanded="false"><svg class="i" style="width:18px;height:18px"><use href="#i-bell"/></svg></button>
             <span class="dot" id="bellDot" hidden></span>
             <div class="pop" id="bellPop" hidden></div>
           </div>
@@ -3366,6 +3366,7 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     renderHeadline(tc);
 
     $('#eyeBtn').innerHTML = ico(ui.hidden ? 'eye-off' : 'eye');
+    { const t = ui.hidden ? 'Mostrar valores' : 'Esconder valores'; $('#eyeBtn').title = t; $('#eyeBtn').setAttribute('aria-label', t); $('#eyeBtn').setAttribute('aria-pressed', ui.hidden); }
     requestAnimationFrame(moveTabInd);
     document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('active', b.dataset.tab === ui.tab); b.setAttribute('aria-selected', b.dataset.tab === ui.tab); });
     // celular: a barra de abas rola até a aba ativa (ex.: ao ir para Metas pelo link da Visão geral)
@@ -6620,12 +6621,13 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     const willShow = show ?? pop.hidden;
     document.querySelectorAll('.pop').forEach(p => { p.hidden = true; });
     pop.hidden = !willShow;
+    $('#bellBtn').setAttribute('aria-expanded', !$('#bellPop').hidden);
   }
   $('#bellBtn').addEventListener('click', e => { e.stopPropagation(); togglePop($('#bellPop'));
     // abriu o sininho: o que está nele agora conta como visto e o pontinho some
     if (!$('#bellPop').hidden) { ui.bellSeen = bellKeys.slice(0, 200); saveUi(); $('#bellDot').hidden = true; } });
   $('#filterBtn').addEventListener('click', e => { e.stopPropagation(); togglePop($('#filterPop')); if (!$('#filterPop').hidden) $('#fSearch').focus(); });
-  document.addEventListener('click', e => { if (!e.target.closest('.pop')) document.querySelectorAll('.pop').forEach(p => { p.hidden = true; }); });
+  document.addEventListener('click', e => { if (!e.target.closest('.pop')) { document.querySelectorAll('.pop').forEach(p => { p.hidden = true; }); $('#bellBtn').setAttribute('aria-expanded', 'false'); } });
   $('#bellPop').addEventListener('click', e => {
     const b = e.target.closest('[data-bellpay]');
     if (b) { togglePaid(b.dataset.bellpay, b.dataset.key); toast('Conta marcada como paga'); }
