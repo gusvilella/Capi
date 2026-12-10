@@ -3159,9 +3159,22 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
   // depois, quando um lançamento muda o valor, ele anda do valor antigo até o novo.
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   let countZero = true, lastKpiMonth = '';
+  // número grande que não cabe (ex.: R$ 1.234.567,89 no celular): a letra diminui até caber inteiro, em vez de cortar com "…"
+  function fitNum(el, text = el.textContent) {
+    if (!el.classList.contains('kpi-value')) return;
+    const keep = el.textContent; el.style.removeProperty('font-size'); el.textContent = text;
+    const w = el.clientWidth, need = el.scrollWidth;
+    if (w && need > w) el.style.setProperty('font-size', Math.max(parseFloat(getComputedStyle(el).fontSize) * w / need * .97, 12) + 'px', 'important');
+    el.textContent = keep;
+  }
+  const refitNums = () => document.querySelectorAll('.kpi-value').forEach(el => fitNum(el, el._fmt && el._v != null ? el._fmt(el._v) : el.textContent));
+  addEventListener('resize', refitNums);
+  // a fonte chega depois da 1ª conta: mede de novo com a letra certa
+  if (document.fonts) document.fonts.ready.then(refitNums);
   function countTo(el, to, fmt, from, delay = 0) {
     cancelAnimationFrame(el._cu); clearTimeout(el._cuT);
     el._v = to; el._fmt = fmt;
+    fitNum(el, fmt(to));
     if (ui.hidden || reduced() || from == null || from === to) { el.textContent = fmt(to); return; }
     el.textContent = fmt(from);
     const run = () => {
