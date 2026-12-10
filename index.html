@@ -2218,8 +2218,19 @@ html:root #mainGrid .detect, html:root #mainGrid .goal-sum { border-radius: 20px
   html:root .kpi.mes .mes-row { grid-template-columns: minmax(0, 1fr) !important; }
 }
 
+/* celular: botões das janelas em duas linhas arrumadas — em cima as ações secundárias (Excluir, Duplicar, Editar cartão),
+   embaixo Cancelar e Salvar dividindo a largura (antes o Salvar pulava sozinho pra linha de baixo) */
+@media (max-width: 640px) {
+  html:root .modal .actions:has(.link, .btn.del) .grow { flex-basis: 100%; height: 0; }
+  html:root .modal .actions:not(:has(.link, .btn.del)) .grow { display: none; }
+  html:root .modal .actions .btn.cancel, html:root .modal .actions .btn.save { flex: 1 1 0; justify-content: center; min-height: 48px; }
+  html:root .modal .actions .link, html:root .modal .actions .btn.del { min-height: 40px; }
+}
+
 /* texto do bloco do dinheiro sempre por cima da Capi; ela não pega toque */
 .kpi.contas .kpi-value, .kpi.contas #kSaldoSub { position: relative; z-index: 1; }
+html:root .kpi.contas #kSaldoSub { padding-right: 120px; }   /* o texto quebra antes de chegar na Capi (ex.: "Adicione seus bancos…" com o app vazio) */
+@media (max-width: 400px) { html:root .kpi.contas #kSaldoSub { padding-right: 78px; } }
 .kpi.contas #accountsBtn { z-index: 2; }
 html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !important; max-width: calc(100% - 64px); }
 @media (max-width: 400px) { html:root .mk-capi { width: 124px !important; height: 124px !important; right: -16px !important; bottom: -34px !important; } }
@@ -6302,15 +6313,17 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     const d = iso => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
     const via = i => payCardOf(i)?.name || state.accounts.find(a => a.id === i.payAccount)?.name || '';
     const lines = [['Data', 'Tipo', 'Descrição', 'Categoria / Status', 'Pago com / Recebido em', 'Valor']];
-    receitasOf(key).forEach(r => lines.push([d(r.shownDate), 'Receita', r.desc, r.pending ? 'A receber' : cat(r.category)?.name, via(r), val(r.amount)]));
-    fixasOf(key).forEach(f => lines.push([d(f.shownDate), 'Despesa fixa', f.desc, { card: 'No cartão', paid: 'Pago', late: 'Atrasada', due: 'Pendente' }[fixaState(f)], via(f), val(-f.amount)]));
-    variaveisOf(key).forEach(v => lines.push([d(v.shownDate), 'Despesa variável', v.desc + (v.installment ? ` (${v.installment.i}/${v.installment.n})` : ''), cat(v.category)?.name, via(v), val(-v.amount)]));
+    receitasOf(key).forEach(r => lines.push([d(r.shownDate), 'Entrada', r.desc, r.pending ? 'A receber' : cat(r.category)?.name, via(r), val(r.amount)]));
+    fixasOf(key).forEach(f => lines.push([d(f.shownDate), 'Conta fixa', f.desc, { card: 'No cartão', paid: 'Paga', late: 'Atrasada', due: 'A pagar' }[fixaState(f)], via(f), val(-f.amount)]));
+    variaveisOf(key).forEach(v => lines.push([d(v.shownDate), 'Gasto', v.desc + (v.installment ? ` (${v.installment.i}/${v.installment.n})` : ''), cat(v.category)?.name, via(v), val(-v.amount)]));
     const t = totals(key);
     assinaturasOf(key).forEach(a => lines.push([d(a.shownDate), 'Assinatura', a.name, a.cycle === 'anual' ? 'Anual' : 'Mensal', via(a), val(-a.amount)]));
     cardsOf(key).filter(c => c.fatura).forEach(c => lines.push([d(c.shownDate), 'Fatura do cartão', c.name + (FLAGS[c.flag] ? ` (${FLAGS[c.flag].name})` : ''), c.fatura.paid ? 'Paga' : 'Em aberto', '', val(-c.fatura.amount)]));
     state.accounts.forEach(a => lines.push([d(todayIso), 'Conta (saldo atual)', a.name, '', '', val(accBalance(a))]));
     state.investments.forEach(i => lines.push([d(todayIso), 'Investimento (saldo estimado)', i.name + (i.institution ? ` · ${i.institution}` : ''), rateText(i), '', val(estimate(i))]));
-    lines.push([], ['', 'Receita', '', '', '', val(t.receita)], ['', 'Investir', '', fmtPct(t.pct), '', val(-t.investir)], ['', 'Despesas', '', '', '', val(-t.despesas)], ['', 'Saldo', '', '', '', val(t.saldo)]);
+    // resumo com os mesmos nomes do app: caiu − saiu = sobra; o que você planejou guardar fica numa linha à parte
+    lines.push([], ['', 'Caiu na conta', '', '', '', val(t.receita)], ...(t.aReceberMes ? [['', 'Ainda vai cair', '', '', '', val(t.aReceberMes)]] : []), ['', 'Saiu da conta', '', '', '', val(-t.despesas)], ['', 'Sobra (caiu − saiu)', '', '', '', val(t.sobra)],
+      ...(t.pct ? [['', 'Planejei guardar', '', fmtPct(t.pct), '', val(-t.investir)], ['', 'Livre depois de guardar', '', '', '', val(t.saldo)]] : []));
     download(`capi-${key}.csv`, '﻿' + lines.map(l => l.map(cell).join(';')).join('\r\n'), 'text/csv;charset=utf-8');
   }
 
@@ -6326,9 +6339,9 @@ html:root .kpi.contas .kpi-value { font-size: clamp(2rem, 8.6vw, 2.7rem) !import
     const lines = [['Mês', 'Data', 'Tipo', 'Descrição', 'Categoria / Status', 'Pago com / Recebido em', 'Valor']];
     const via = i => payCardOf(i)?.name || state.accounts.find(a => a.id === i.payAccount)?.name || '';
     for (let k = keys[0], n = 0; k <= last && n < 600; k = addMonths(k, 1), n++) {
-      receitasOf(k).forEach(r => lines.push([k, d(r.shownDate), 'Receita', r.desc, r.pending ? 'A receber' : cat(r.category)?.name, via(r), val(r.amount)]));
-      fixasOf(k).forEach(f => lines.push([k, d(f.shownDate), 'Despesa fixa', f.desc, { card: 'No cartão', paid: 'Pago', late: 'Atrasada', due: 'Pendente' }[fixaState(f)], via(f), val(-f.amount)]));
-      variaveisOf(k).forEach(v => lines.push([k, d(v.shownDate), 'Despesa variável', v.desc + (v.installment ? ` (${v.installment.i}/${v.installment.n})` : ''), cat(v.category)?.name, via(v), val(-v.amount)]));
+      receitasOf(k).forEach(r => lines.push([k, d(r.shownDate), 'Entrada', r.desc, r.pending ? 'A receber' : cat(r.category)?.name, via(r), val(r.amount)]));
+      fixasOf(k).forEach(f => lines.push([k, d(f.shownDate), 'Conta fixa', f.desc, { card: 'No cartão', paid: 'Paga', late: 'Atrasada', due: 'A pagar' }[fixaState(f)], via(f), val(-f.amount)]));
+      variaveisOf(k).forEach(v => lines.push([k, d(v.shownDate), 'Gasto', v.desc + (v.installment ? ` (${v.installment.i}/${v.installment.n})` : ''), cat(v.category)?.name, via(v), val(-v.amount)]));
       assinaturasOf(k).forEach(a => lines.push([k, d(a.shownDate), 'Assinatura', a.name, a.cycle === 'anual' ? 'Anual' : 'Mensal', via(a), val(-a.amount)]));
       cardsOf(k).filter(c => c.fatura).forEach(c => lines.push([k, d(c.shownDate), 'Fatura do cartão', c.name, c.fatura.paid ? 'Paga' : 'Em aberto', '', val(-c.fatura.amount)]));
     }
